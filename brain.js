@@ -2,28 +2,29 @@
 (function(root){'use strict';
 const C=typeof module!=='undefined'?require('./core.js'):root.Cain;
 const modes=['constellation','orbit','architecture','swarm','fracture','garden','rhythm','sculpture'];
-const dim=9, maxNodes=3000,maxEdges=14000;
+const dim=9, maxNodes=3000,maxEdges=14000,maxColdNodes=6000,maxColdEdges=24000;
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 function brain(s){return s.brain||(s.brain={nodes:{},edges:{},weights:Object.fromEntries(modes.map(m=>[m,Array(dim).fill(0)])),counts:Object.fromEntries(modes.map(m=>[m,0])),updates:0,feedback:0,simulated:0,experience:0,last:null});}
-function node(b,id,label,type){let n=b.nodes[id];if(!n)n=b.nodes[id]={id,label:String(label).slice(0,100),type,visits:0,t:0};n.visits++;n.t=b.experience;return id;}
-function edge(b,a,c,type,value=1){if(a===c)return;let id=a+'|'+type+'|'+c,e=b.edges[id];if(!e)e=b.edges[id]={a,b:c,type,weight:0,t:0};e.weight=clip(e.weight+value,-100,100);e.t=b.experience;}
+function node(b,id,label,type){let n=b.nodes[id];if(!n&&b.coldNodes?.[id]){n=b.nodes[id]=b.coldNodes[id];delete b.coldNodes[id];}if(!n)n=b.nodes[id]={id,label:String(label).slice(0,100),type,visits:0,t:0};n.visits++;n.t=b.experience;return id;}
+function edge(b,a,c,type,value=1){if(a===c)return;let id=a+'|'+type+'|'+c,e=b.edges[id];if(!e&&b.coldEdges?.[id]){e=b.edges[id]=b.coldEdges[id];delete b.coldEdges[id];}if(!e)e=b.edges[id]={a,b:c,type,weight:0,t:0};e.weight=clip(e.weight+value,-100,100);e.t=b.experience;}
 // Keep the learned vocabulary and feedback associations before transient creations.
 const durable=new Set(['input','strategy','shape','recipe','feedback']);
-function trim(b){
+function trim(b){let archived=false;const coldNode=(id)=>{(b.coldNodes||(b.coldNodes={}))[id]=b.nodes[id];delete b.nodes[id];archived=true;};const coldEdge=(id)=>{(b.coldEdges||(b.coldEdges={}))[id]=b.edges[id];delete b.edges[id];archived=true;};
  const pinned=new Set([b.last?.creation,b.pinnedLive].filter(Boolean));
  const rank=n=>pinned.has(n.id)?3:durable.has(n.type)?2:1;
  let ids=Object.keys(b.nodes);
  if(ids.length>maxNodes){
   ids.sort((a,c)=>rank(b.nodes[a])-rank(b.nodes[c])||b.nodes[a].t-b.nodes[c].t);
-  const removed=ids.slice(0,ids.length-maxNodes);b.prunedNodes=(b.prunedNodes||0)+removed.length;for(const id of removed)delete b.nodes[id];
+  const removed=ids.slice(0,ids.length-maxNodes);for(const id of removed)coldNode(id);
  }
- for(const [id,e] of Object.entries(b.edges))if(!b.nodes[e.a]||!b.nodes[e.b]){delete b.edges[id];b.prunedEdges=(b.prunedEdges||0)+1;}
+ for(const [id,e] of Object.entries(b.edges))if(!b.nodes[e.a]||!b.nodes[e.b]){coldEdge(id);}
  let es=Object.keys(b.edges);
  if(es.length>maxEdges){
   const priority=e=>pinned.has(e.a)||pinned.has(e.b)?3:durable.has(b.nodes[e.a].type)&&durable.has(b.nodes[e.b].type)?2:1;
   es.sort((a,c)=>priority(b.edges[a])-priority(b.edges[c])||b.edges[a].t-b.edges[c].t);
-  const removed=es.slice(0,es.length-maxEdges);b.prunedEdges=(b.prunedEdges||0)+removed.length;for(const id of removed)delete b.edges[id];
+  const removed=es.slice(0,es.length-maxEdges);for(const id of removed)coldEdge(id);
  }
+ if(archived){const nodes=b.coldNodes||{},edges=b.coldEdges||{};const ids=Object.keys(nodes);if(ids.length>maxColdNodes){ids.sort((a,c)=>nodes[a].t-nodes[c].t);for(const id of ids.slice(0,ids.length-maxColdNodes)){delete nodes[id];b.prunedNodes=(b.prunedNodes||0)+1;}}for(const [id,e] of Object.entries(edges))if(!(b.nodes[e.a]||nodes[e.a])||!(b.nodes[e.b]||nodes[e.b])){delete edges[id];b.prunedEdges=(b.prunedEdges||0)+1;}const es=Object.keys(edges);if(es.length>maxColdEdges){es.sort((a,c)=>edges[a].t-edges[c].t);for(const id of es.slice(0,es.length-maxColdEdges)){delete edges[id];b.prunedEdges=(b.prunedEdges||0)+1;}}}
 }
 // Ignore color when measuring structural novelty; compare recent geometry with
 // multiset counts so repeating one point cannot inflate the score.
@@ -307,8 +308,32 @@ function learnMotorGenome(s,d,trial,seed){
 }
 function recipeLearn(b,k,reward){if(!C.RECIPES.includes(k))return;const stats=b.recipeStats||(b.recipeStats={});const a=stats[k]||(stats[k]={n:0,mean:0});a.n++;a.mean=clip(a.mean+(reward-a.mean)*.08,-1,1);}
 function commit(s,result,d,engine,simulation=false){let history=s.archive.slice(-12),item=C.commit(s,result,d,engine),b=brain(s);item.novelty=structuralNovelty(item.signatures,history);if(!simulation)delete b.pinnedLive;b.experience++;if(simulation)b.simulated++;let m=node(b,'mode:'+d.mode,d.mode,'strategy'), c=node(b,simulation?'simulation:'+d.mode+':'+(item.recipe||'outra'):'creation:'+b.experience,simulation?'Treino · '+d.mode+' · '+(item.recipe||'outra'):item.title,simulation?'strategy':'creation');edge(b,m,c,'gerou');if(d.offered||d.source){let a=d.offered||d.source,i=node(b,sourceId(a),a.name,'input');edge(b,i,c,item.source?'utilizado':'ignorado');if(item.source)edge(b,i,m,'inspirou');}for(let k of new Set(result.objects.map(o=>o.kind))){let n=node(b,'shape:'+k,k,'shape');edge(b,m,n,'combinou');edge(b,c,n,'contém');}let x=d.features||features(s,d);b.counts[d.mode]++;let reward=(item.novelty-.5)*.8-.15*(s.archive.slice(-5,-1).filter(a=>a.mode===d.mode).length/4);learn(b,d.mode,x,reward,.035);if(item.recipe){const rec=node(b,'recipe:'+item.recipe,item.recipe,'recipe');edge(b,m,rec,'escolheu');edge(b,rec,c,'compôs');recipeLearn(b,item.recipe,reward);}b.last={recipe:item.recipe,mode:d.mode,x,creation:c,source:item.source&&d.source?sourceId(d.source):null};trim(b);return item;}
-function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');const event=node(b,'feedback-event:'+b.feedback,'Avaliação '+b.feedback+' · '+(value>0?'Gostei':'Não gostei'),'feedback');edge(b,event,f,'tipo de avaliação');edge(b,'mode:'+mode,event,'avaliado');if(b.nodes[creation])edge(b,creation,event,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
+function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.regionPlacement&&!s.last.audit.regionPlacement.feedback){if(learnRegion(s,s.last.audit.regionPlacement,value))s.last.audit.regionPlacement.feedback=clip(value,-1,1);}if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');const event=node(b,'feedback-event:'+b.feedback,'Avaliação '+b.feedback+' · '+(value>0?'Gostei':'Não gostei'),'feedback');edge(b,event,f,'tipo de avaliação');edge(b,'mode:'+mode,event,'avaliado');if(b.nodes[creation])edge(b,creation,event,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
+function chooseRegion(s,room,dimension,r=Math.random){
+ const cells=C.regionCells(room,dimension),memory=brain(s).regionPreferences?.[dimension]||{};
+ const scores=Object.fromEntries(cells.map(c=>[c.id,(Number.isFinite(memory[c.id]?.mean)?clip(memory[c.id].mean,-1,1):0)+.3/Math.sqrt(1+(memory[c.id]?.n||0))]));
+ const roll=r(),epsilon=.3,maximum=Math.max(...Object.values(scores)),pool=roll<epsilon?cells:cells.filter(c=>scores[c.id]===maximum);
+ return {id:pool[Math.min(pool.length-1,Math.floor(r()*pool.length))].id,dimension,room:{...room},policy:roll<epsilon?'exploração':'preferência e novidade',scores,roll};
+}
+function learnRegion(s,d,value){
+ if(!d||d.applied!==true||![2,3].includes(d.dimension)||!C.regionCells(C.roomShape(),d.dimension).some(c=>c.id===d.id)||!Number.isFinite(value))return false;
+ const b=brain(s),mem=b.regionPreferences||(b.regionPreferences={}),bucket=mem[d.dimension]||(mem[d.dimension]={}),v=bucket[d.id]||(bucket[d.id]={n:0,mean:0});
+ if(!Number.isFinite(v.mean)||!Number.isSafeInteger(v.n)||v.n<0){v.n=0;v.mean=0;}v.n=Math.min(1000000,v.n+1);v.mean=clip(v.mean+(clip(value,-1,1)-v.mean)/Math.min(100,v.n),-1,1);
+ const n=node(b,'region:'+d.id,'Região '+d.id,'input'),m=node(b,'strategy:regional-build','Construção regional','strategy');edge(b,m,n,'avaliação de região',value);trim(b);return true;
+}
+// Share only observed regional arrivals, never another entity's personal feedback.
+function shareRegions(sender,receiver,senderId){
+ if(sender===receiver||!Number.isSafeInteger(senderId)||senderId<1)return 0;
+ const source=brain(sender).explorationVisits||{},b=brain(receiver),reports=b.peerRegions||(b.peerRegions={});let count=0;
+ for(const id of C.regionCells(C.roomShape(),3).map(x=>x.id)){
+  const visits=source[id];if(!Number.isSafeInteger(visits)||visits<=0)continue;
+  const key=senderId+':'+id;if((reports[key]||0)>=visits)continue;
+  reports[key]=Math.min(visits,1000000);count++;
+  const p=node(b,'peer:'+senderId,'CAIN '+senderId,'input'),n=node(b,'region:'+id,'Região '+id,'input');edge(b,p,n,'relatou visita',1);
+ }
+ trim(b);return count;
+}
 function recordExploration(s,id){if(!/^[012-]+,[012-]+,[012-]+$/.test(id)||!id.split(',').every(k=>['-1','0','1'].includes(k)))return false;const b=brain(s),v=b.explorationVisits||(b.explorationVisits={});v[id]=Math.min(1000000,(v[id]||0)+1);const n=node(b,'region:'+id,'Região '+id,'input'),m=node(b,'strategy:explore','Exploração espacial','strategy');edge(b,m,n,'visitou');trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;return copy;}
-const api={recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
+const api={chooseRegion,learnRegion,shareRegions,maxColdNodes,maxColdEdges,recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);

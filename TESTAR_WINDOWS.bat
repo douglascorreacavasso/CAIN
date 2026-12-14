@@ -23,6 +23,7 @@ node test_motors.js || exit /b 1
 node test_motor_evolution.js || exit /b 1
 node test_room_graph.js || exit /b 1
 node test_explore.js || exit /b 1
+node test_regions_memory.js || exit /b 1
 where py >nul 2>nul
 if not errorlevel 1 (
   py -3 -m unittest test_integration.py test_desktop.py test_native.py

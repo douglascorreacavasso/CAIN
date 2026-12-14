@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),C=require('./core'),B=require('./brain');
+const s=C.state(),r=C.rng(9),room=C.roomShape({x:12,y:8,z:10,sy:.4,sz:.2});
+const d=B.decide(s,r);d.regionPlacement={id:'1,1,1',dimension:3,room};d.auditLive={worldOtherCount:0};
+const item=B.commit(s,C.procedural(s,d),d,'procedural');assert(item.audit.regionPlacement.applied);assert(item.preview.some(o=>o.x>4.2));
+assert(item.preview.every(o=>C.roomPlanes(room).every(([x,y,z,a])=>x*o.x+y*o.y+z*o.z+o.size<=a+1e-8)));
+assert.equal(C.validate({objects:item.preview},30).objects[0].x,item.preview[0].x);
+assert(B.feedback(s,1));assert(B.feedback(s,1));assert.equal(s.brain.regionPreferences[3]['1,1,1'].n,1);
+const peer=C.state();B.recordExploration(s,'1,0,0');assert.equal(B.shareRegions(s,peer,1),1);assert.equal(B.shareRegions(s,peer,1),0);assert(!peer.brain.explorationVisits);assert.equal(peer.brain.feedback,0);
+const b=B.brain(s);for(let i=0;i<B.maxNodes;i++)b.nodes['fixture:'+i]={id:'fixture:'+i,label:'fixture',type:'creation',t:i,visits:1};
+b.edges['fixture-edge']={a:'fixture:0',b:'fixture:1',type:'fixture',weight:1,t:0};B.offer(s,{name:'nova entrada',fingerprint:'new',kind:'texto',text:'nova'});
+assert(Object.keys(b.nodes).length<=B.maxNodes);assert(Object.keys(b.coldNodes).length>0);assert(b.coldEdges['fixture-edge']);
+const restored=JSON.parse(JSON.stringify(s));assert.equal(Object.keys(restored.brain.coldNodes).length,Object.keys(b.coldNodes).length);assert.equal(B.fork(s).brain.peerRegions?.['1:1,0,0'],undefined);
+console.log(JSON.stringify({regions:C.regionCells(room,3).length,regionalObjects:item.count,archivedNodes:Object.keys(b.coldNodes).length,archivedEdges:Object.keys(b.coldEdges).length,passed:true}));
