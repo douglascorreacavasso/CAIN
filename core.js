@@ -119,6 +119,17 @@ function shapeDistance(a,b){
  const tv=(x,y)=>x.reduce((n,v,i)=>n+Math.abs(v-y[i]),0)/2;
  return clamp(.35*tv(a.kinds,b.kinds)+.65*tv(a.dist,b.dist),0,1);
 }
+// Descriptive visual features from actual sampled pixels, without semantic guesses.
+function visualFeatures(input){
+ const cells=input?.cells;if(!Array.isArray(cells)||cells.length!==36||cells.some(c=>typeof c!=='string'||!/^#[0-9a-f]{6}$/i.test(c)))return [];
+ const rgb=cells.map(c=>[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255)),lum=rgb.map(([r,g,b])=>.2126*r+.7152*g+.0722*b),mean=lum.reduce((a,b)=>a+b,0)/36;
+ const contrast=Math.sqrt(lum.reduce((n,v)=>n+(v-mean)**2,0)/36),sat=rgb.reduce((n,c)=>n+Math.max(...c)-Math.min(...c),0)/36;
+ let mirror=0,variation=0,edges=0;
+ for(let y=0;y<6;y++)for(let x=0;x<6;x++){const i=y*6+x;mirror+=Math.abs(lum[i]-lum[y*6+5-x]);if(x<5){variation+=Math.abs(lum[i]-lum[i+1]);edges++;}if(y<5){variation+=Math.abs(lum[i]-lum[i+6]);edges++;}}
+ const labels=[mean<.35?'luminosidade baixa':mean>.65?'luminosidade alta':'luminosidade média',contrast>.22?'contraste alto':'contraste baixo ou moderado',sat>.3?'cores saturadas':'cores pouco saturadas',mirror/36<.1?'simetria luminosa horizontal aproximada':'assimetria luminosa horizontal',variation/edges>.17?'variação espacial acentuada':'variação espacial suave'];
+ if(Number.isFinite(input.width)&&Number.isFinite(input.height)&&input.width>0&&input.height>0)labels.push(input.width/input.height>1.15?'formato horizontal':input.height/input.width>1.15?'formato vertical':'formato quase quadrado');
+ return labels;
+}
 function signature(o){return [o.kind,Math.round(o.x),Math.round(o.y),Math.round(o.z),o.color].join(':');}
 function spatial(objects){
  const n=objects.length;if(!n)return {count:0,centerCount:0,centerFraction:0,centroid:null,bounds:null};
@@ -594,5 +605,5 @@ function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.a
  if(region&&item.audit)item.audit.regionPlacement=region;s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);

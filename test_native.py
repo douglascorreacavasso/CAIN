@@ -36,6 +36,14 @@ class NativeTests(unittest.TestCase):
         with patch('server.ollama',return_value={'message':{'content':'{"objects":[]}'}}):
             result=self.api.request('/api/create','POST',json.dumps({'model':'local','context':{}}))
             self.assertEqual(result['status'],200)
+    def test_vision(self):
+        request={'model':'local','image':'YWJj'}
+        with patch('server.ollama',return_value={'message':{'content':'{"concepts":["árvore","folhas","árvore"]}'}}) as model:
+            result=self.api.request('/api/vision','POST',json.dumps(request))
+            self.assertEqual(result['status'],200)
+            self.assertEqual(result['data']['concepts'],['árvore','folhas'])
+            self.assertEqual(model.call_args.args[1]['messages'][1]['images'],['YWJj'])
+        self.assertNotEqual(self.api.request('/api/vision','POST',json.dumps({'model':'local','image':'invalid image'}))['status'],200)
     def test_html(self):
         html=native_bridge.build_html()
         self.assertIn('id="world"',html)
