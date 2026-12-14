@@ -160,6 +160,41 @@ function stepWorld(entries,dt,options={}){
  return contacts;
 }
 function throwBody(b,v){for(const k of ['x','y','z'])b['v'+k]=clamp(Number.isFinite(v[k])?v[k]:0,-12,12);return b;}
+// Isolated, bounded tool experiments. Objective: preserve relative geometry.
+// The comparison is mechanical, not an inferred aesthetic or human preference.
+const TOOLS=Object.freeze(['observar','impulso alto','impulso esquerda','impulso direita','dispersar','aproximar']);
+function toolImpulse(b,action){
+ if(action==='impulso alto')return throwBody(b,{x:0,y:4,z:0});
+ if(action==='impulso esquerda'||action==='impulso direita')return throwBody(b,{x:action==='impulso esquerda'?-3:3,y:0,z:0});
+ if(action==='dispersar'||action==='aproximar'){
+  const n=Math.max(.5,Math.hypot(b.x,b.y,b.z)),k=(action==='dispersar'?3:-3)/n;
+  return throwBody(b,{x:b.x*k,y:b.y*k,z:b.z*k});
+ }
+ return b;
+}
+function geometryRetention(before,after){
+ let total=0,pairs=0;
+ for(let i=0;i<before.length;i++)for(let j=0;j<i;j++){
+  const a=before[i],b=before[j],c=after[i],d=after[j];
+  const initial=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z),final=Math.hypot(c.x-d.x,c.y-d.y,c.z-d.z);
+  total+=Math.min(1,Math.abs(initial-final)/Math.max(.3,initial));pairs++;
+ }
+ return pairs?1-total/pairs:1;
+}
+function trialTool(objects,action,obs={}){
+ if(!TOOLS.includes(action))throw Error('Ferramenta inválida');
+ const original=validate({objects}).objects,bodies=original.map(physicalBody);
+ for(const b of bodies)toolImpulse(b,action);
+ const entries=bodies.map(body=>({body,gravity:!!obs.gravityObjects,wind:num(obs.windX),field:num(obs.fieldStrength)}));
+ let contacts=0;
+ for(let i=0;i<45;i++)contacts+=stepWorld(entries,1/60,{collisions:!!obs.collisions,gravityStrength:num(obs.gravityStrength,9.8)});
+ const round=x=>Math.round(x*10000)/10000;
+ return {action,steps:45,seconds:.75,objects:bodies.length,retention:round(geometryRetention(original,bodies)),meanDisplacement:round(bodies.reduce((s,b,i)=>s+Math.hypot(b.x-original[i].x,b.y-original[i].y,b.z-original[i].z),0)/bodies.length),contacts};
+}
+function compareTool(objects,action,obs){
+ const baseline=trialTool(objects,'observar',obs),candidate=action==='observar'?{...baseline}:trialTool(objects,action,obs);
+ return {objective:'preservação de distâncias relativas',baseline,candidate,reward:Math.round((candidate.retention-baseline.retention)*10000)/10000};
+}
 function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
  let before=s.objects.length,trace=d.auditLive,prior=trace?spatial(s.objects):null;
  s.objects=(v.action==='replace'?[]:s.objects).concat(v.objects).slice(-DNA.maxObjects);s.cycle++;
@@ -168,5 +203,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,geometryRetention,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);

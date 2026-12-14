@@ -75,9 +75,35 @@ function learnLayout(s,decision,value){
  const b=brain(s),p=node(b,'layout:'+decision.action,decision.action,'strategy'),e=node(b,'environment:'+decision.context,decision.context,'input');edge(b,e,p,'avaliação espacial',value);trim(b);
  return true;
 }
+// Separate from human evaluations and spatial placement learning.
+function toolContext(obs){
+ const sign=x=>Number.isFinite(x)&&x!==0?(x>0?'+':'-'):'0';
+ return 'g'+sign(obs.gravityObjects?obs.gravityStrength:0)+'|v'+sign(obs.windX)+'|c'+sign(obs.fieldStrength)+'|'+(obs.collisions?'1':'0');
+}
+function toolMemory(s){
+ const b=brain(s);
+ if(!b.toolMemory||typeof b.toolMemory!=='object'||Array.isArray(b.toolMemory))b.toolMemory={};
+ return b.toolMemory;
+}
+function chooseTool(s,obs,r=Math.random){
+ const context=toolContext(obs),bucket=toolMemory(s)[context]||{},epsilon=clip(.2+s.impulse*.4,.2,.6),roll=r();
+ const scores=Object.fromEntries(C.TOOLS.map(k=>[k,Number.isFinite(bucket[k]?.mean)?clip(bucket[k].mean,-1,1):0]));
+ const counts=Object.fromEntries(C.TOOLS.map(k=>[k,Number.isSafeInteger(bucket[k]?.n)&&bucket[k].n>=0?bucket[k].n:0]));
+ const untested=C.TOOLS.filter(k=>!counts[k]),best=Math.max(...Object.values(scores));
+ const pool=untested.length?untested:roll<epsilon?C.TOOLS:C.TOOLS.filter(k=>scores[k]===best);
+ return {context,action:pool[Math.min(pool.length-1,Math.floor(r()*pool.length))],roll,epsilon,policy:untested.length?'ferramenta não testada':roll<epsilon?'exploração':'preferência medida',scores,counts};
+}
+function learnTool(s,decision,reward){
+ if(!decision||!C.TOOLS.includes(decision.action)||!/^g[+0-]\|v[+0-]\|c[+0-]\|[01]$/.test(decision.context)||!Number.isFinite(reward))return false;
+ const memory=toolMemory(s),bucket=memory[decision.context]||(memory[decision.context]={}),stat=bucket[decision.action]||(bucket[decision.action]={n:0,mean:0});
+ if(!Number.isSafeInteger(stat.n)||stat.n<0||!Number.isFinite(stat.mean)){stat.n=0;stat.mean=0;}
+ stat.n=Math.min(stat.n+1,1000000);stat.mean=clip(stat.mean+(clip(reward,-1,1)-stat.mean)/Math.min(stat.n,100),-1,1);
+ const b=brain(s),p=node(b,'tool:'+decision.action,decision.action,'strategy'),e=node(b,'physics:'+decision.context,decision.context,'input');edge(b,e,p,'resultado físico',reward);trim(b);
+ return true;
+}
 function recipeLearn(b,k,reward){if(!C.RECIPES.includes(k))return;const stats=b.recipeStats||(b.recipeStats={});const a=stats[k]||(stats[k]={n:0,mean:0});a.n++;a.mean=clip(a.mean+(reward-a.mean)*.08,-1,1);}
 function commit(s,result,d,engine,simulation=false){let history=s.archive.slice(-12),item=C.commit(s,result,d,engine),b=brain(s);item.novelty=structuralNovelty(item.signatures,history);if(!simulation)delete b.pinnedLive;b.experience++;if(simulation)b.simulated++;let m=node(b,'mode:'+d.mode,d.mode,'strategy'), c=node(b,'creation:'+b.experience,item.title,'creation');edge(b,m,c,'gerou');if(d.offered||d.source){let a=d.offered||d.source,i=node(b,sourceId(a),a.name,'input');edge(b,i,c,item.source?'utilizado':'ignorado');if(item.source)edge(b,i,m,'inspirou');}for(let k of new Set(result.objects.map(o=>o.kind))){let n=node(b,'shape:'+k,k,'shape');edge(b,m,n,'combinou');edge(b,c,n,'contém');}let x=d.features||features(s,d);b.counts[d.mode]++;let reward=(item.novelty-.5)*.8-.15*(s.archive.slice(-5,-1).filter(a=>a.mode===d.mode).length/4);learn(b,d.mode,x,reward,.035);if(item.recipe){const rec=node(b,'recipe:'+item.recipe,item.recipe,'recipe');edge(b,m,rec,'escolheu');edge(b,rec,c,'compôs');recipeLearn(b,item.recipe,reward);}b.last={recipe:item.recipe,mode:d.mode,x,creation:c,source:item.source&&d.source?sourceId(d.source):null};trim(b);return item;}
 function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;return copy;}
-const api={brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
+const api={brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);
