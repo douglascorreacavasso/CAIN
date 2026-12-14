@@ -99,8 +99,8 @@ function layoutCreation(result,action,dimension=3){
 }
 // Reversible observer physics. Bodies are independent visual copies of creation coordinates.
 function physicalBody(o){return {x:o.x,y:o.y,z:o.z,r:clamp(o.size,.1,.85),vx:0,vy:0,vz:0};}
-function stepBody(b,dt,gravity){
- dt=clamp(dt,0,.05);if(gravity)b.vy-=9.8*dt;
+function stepBody(b,dt,gravity,wind=0){
+ dt=clamp(dt,0,.05);if(gravity)b.vy-=9.8*dt;b.vx+=clamp(num(wind),-5,5)*dt;
  const drag=Math.exp(-1.1*dt);
  for(const k of ['x','y','z']){
   const v='v'+k,lo=-5+b.r,hi=5-b.r;
@@ -112,6 +112,43 @@ function stepBody(b,dt,gravity){
  if(gravity&&b.y<=-5+b.r+.015&&Math.abs(b.vy)<.16)b.vy=0;
  return b;
 }
+// Broad-phase grid, approximate spherical contact volumes, no mesh collision.
+function collideBodies(bodies,held=null){
+ const cell=1.7,grid=new Map(),key=(x,y,z)=>x+','+y+','+z;
+ let contacts=0;
+ for(let i=0;i<bodies.length;i++){
+  const b=bodies[i],ix=Math.floor(b.x/cell),iy=Math.floor(b.y/cell),iz=Math.floor(b.z/cell);
+  for(let x=ix-1;x<=ix+1;x++)for(let y=iy-1;y<=iy+1;y++)for(let z=iz-1;z<=iz+1;z++){
+   for(const a of grid.get(key(x,y,z))||[]){
+    let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,dist=Math.hypot(dx,dy,dz),sum=a.r+b.r;
+    if(dist>=sum)continue;
+    const wa=a===held?0:1,wb=b===held?0:1,total=wa+wb;if(!total)continue;
+    contacts++;
+    if(dist<1e-8){dx=1;dy=0;dz=0;}else{dx/=dist;dy/=dist;dz/=dist;}
+    const correction=(sum-dist)*.9/total;
+    const nx=[dx,dy,dz],relative=(b.vx-a.vx)*dx+(b.vy-a.vy)*dy+(b.vz-a.vz)*dz;
+    const impulse=relative<0?-1.22*relative/total:0;
+    for(const [k,n] of ['x','y','z'].map((k,j)=>[k,nx[j]])){
+     a[k]=clamp(a[k]-n*correction*wa,-5+a.r,5-a.r);b[k]=clamp(b[k]+n*correction*wb,-5+b.r,5-b.r);
+     a['v'+k]=clamp(a['v'+k]-n*impulse*wa,-12,12);b['v'+k]=clamp(b['v'+k]+n*impulse*wb,-12,12);
+    }
+   }
+  }
+  const k=key(Math.floor(b.x/cell),Math.floor(b.y/cell),Math.floor(b.z/cell));
+  if(!grid.has(k))grid.set(k,[]);grid.get(k).push(b);
+ }
+ return contacts;
+}
+function stepWorld(entries,dt,options={}){
+ const elapsed=clamp(num(dt),0,.2);if(!elapsed)return 0;
+ const steps=Math.max(1,Math.ceil(elapsed/(1/60))),h=elapsed/steps;
+ let contacts=0;
+ for(let i=0;i<steps;i++){
+  for(const e of entries)if(e.body!==options.held)stepBody(e.body,h,e.gravity,e.wind||0);
+  if(options.collisions)contacts+=collideBodies(entries.map(e=>e.body),options.held);
+ }
+ return contacts;
+}
 function throwBody(b,v){for(const k of ['x','y','z'])b['v'+k]=clamp(Number.isFinite(v[k])?v[k]:0,-12,12);return b;}
 function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
  let before=s.objects.length,trace=d.auditLive,prior=trace?spatial(s.objects):null;
@@ -121,5 +158,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,throwBody,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,stepWorld,collideBodies,throwBody,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
