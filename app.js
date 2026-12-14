@@ -28,7 +28,7 @@ function room(){if(s.dimension===2){poly(ctx,[project(-5,-5,0),project(5,-5,0),p
  let pts=vertices.map(v=>project(...v.map(x=>x*5)));for(const f of faces.filter(f=>rotate(...f.n)[2]<0)){poly(ctx,f.v.map(i=>pts[i]),'#0d1624','#26384f');}
  for(let i=-4;i<=4;i++){line(ctx,project(i,-5,-5),project(i,-5,5),'#25384d');line(ctx,project(-5,-5,i),project(5,-5,i),'#25384d');}for(let [a,b] of edges)line(ctx,pts[a],pts[b],'#526a85',1.2);
 }
-function object(o,t){let amp=o.motion*.12, x=C.clamp(o.x+Math.sin(t*.9+o.phase)*amp,-4.1,4.1),y=C.clamp(o.y+Math.cos(t*1.1+o.phase)*amp,-4.1,4.1),z=C.clamp(o.z+Math.sin(t*.7+o.phase)*amp,-4.1,4.1),p=project(x,y,z),r=o.size*p[3];return {o,x,y,z,p,r};}
+function object(o,t){let amp=o.motion*.12,limit=o.physical?5-o.size:4.1, x=C.clamp(o.x+Math.sin(t*.9+o.phase)*amp,-limit,limit),y=C.clamp(o.y+Math.cos(t*1.1+o.phase)*amp,-limit,limit),z=C.clamp(o.z+Math.sin(t*.7+o.phase)*amp,-limit,limit),p=project(x,y,z),r=o.size*p[3];return {o,x,y,z,p,r};}
 function drawObject({o,x,y,z,p,r}){if(o.kind==='sphere'||o.kind==='spark'){let g=ctx.createRadialGradient(p[0]-r*.3,p[1]-r*.4,0,p[0],p[1],Math.max(r,1));g.addColorStop(0,'#fff4f5');g.addColorStop(.28,o.color);g.addColorStop(1,o.color+'25');ctx.beginPath();ctx.arc(p[0],p[1],Math.max(r,1),0,Math.PI*2);ctx.fillStyle=g;ctx.fill();return;}
  if(o.kind==='ring'){let pts=[];for(let i=0;i<=40;i++){let a=i/40*2*Math.PI;pts.push(project(x+Math.cos(a)*o.size,y+Math.sin(a)*o.size,z+Math.sin(a)*o.size*.4));}for(let i=1;i<pts.length;i++)line(ctx,pts[i-1],pts[i],o.color,2);return;}
  if(o.kind==='line'){line(ctx,project(x-o.size,y-o.size,z),project(x+o.size,y+o.size,z+o.size*.5),o.color,2);return;}
@@ -43,9 +43,9 @@ function physicalView(o,key,isOrb,dt){
  if(!b&&gravity){b=C.physicalBody(o);map.set(key,b);}
  if(!b)return o;
  if(!grab||grab.body!==b)C.stepBody(b,dt,gravity);
- return {...o,x:b.x,y:b.y,z:b.z,motion:0,phase:0};
+ return {...o,x:b.x,y:b.y,z:b.z,motion:0,phase:0,physical:true};
 }
-function physicsEvent(text){physicsEvents.push({at:new Date().toISOString(),text});physicsEvents=physicsEvents.slice(-120);$('physicsstatus').textContent=text+' · intervenção do observador';}
+function physicsEvent(text){physicsEvents.push({at:new Date().toISOString(),text});physicsEvents=physicsEvents.slice(-120);$('physicsstatus').textContent=text+' · intervenção do observador';markSave();}
 function resetPhysics(){physicsBodies=new WeakMap();orbBodies=new Map();grab=null;$('gravityobjects').checked=false;$('gravityorbs').checked=false;physicsEvent('Posições originais restauradas');}
 function worldDelta(dx,dy,scale){
  const u=dx/Math.max(scale,.1),v=-dy/Math.max(scale,.1);
@@ -94,7 +94,7 @@ function updateReceipt(id,status,detail){let r=receipts.find(x=>x.id===id);if(!r
 function flashInput(a){transferQueue.push(a);advanceTransfer();}
 function advanceTransfer(){if(flashing||!transferQueue.length)return;flashing=true;const a=transferQueue.shift(),box=$('transfer'),im=$('transferimg');box.hidden=false;im.hidden=!a.image;if(a.image)im.src='data:image/jpeg;base64,'+a.image;else im.removeAttribute('src');$('transfertext').textContent='Entrando na sala: '+a.name;box.classList.remove('fly');void box.offsetWidth;box.style.setProperty('--dx',Math.max(0,w/2-105)+'px');box.style.setProperty('--dy',Math.max(0,h/2-95)+'px');box.classList.add('fly');lastTransfer=performance.now();transferTimer=setTimeout(()=>{box.hidden=true;box.classList.remove('fly');flashing=false;advanceTransfer();},950);}
 function offer(a){if(!ready||training){$('receipt').textContent='Envio não recebido: '+(!ready?'carregando memória':'treino em execução; pare e tente novamente');return false;}a.receivedAt=new Date().toISOString();a.receiptId=++receiptSerial;for(const g of agents)B.offer(g.state,a);receipts.push({id:a.receiptId,name:a.name,status:'RECEBIDO',detail:a.image?'Imagem lida; miniatura, paleta e matriz espacial 6×6 extraídas.':a.text?'Texto lido.':'Somente metadados e assinatura.'});receipts=receipts.slice(-120);showInputs();flashInput(a);entry($('log'),'Entrada recebida: '+a.name+' · '+a.kind);$('worldresult').textContent='Estímulo entrou: '+a.name+' — CAIN pode usar ou ignorar.';if($('review').checked&&queueTargets.length<100){queueTargets.push({id:selected,command:'entrada',input:a});queued=queueTargets.length;updateReceipt(a.receiptId,'NA FILA','Aguardando decisão de '+agents.find(g=>g.id===selected).name);setStatus('Estímulo aguardando uma decisão criativa.','02 · Estímulo recebido');}else{updateReceipt(a.receiptId,'NA MEMÓRIA','Sem experimento imediato; poderá ser usado em outro ciclo.');setStatus('Estímulo salvo na memória; poderá ser usado em qualquer ciclo.','02 · Estímulo recebido');}if(active)next=Math.max(next,lastTransfer+1050);markSave();return true;}
-function reviewItem(a){preview={objects:a.preview,title:a.title,cycle:a.cycle};$('returnlive').hidden=false;$('worldresult').textContent='Revisão: '+a.title+' — sala atual preservada.';ui();}
+function reviewItem(a){preview={objects:a.preview,title:a.title,cycle:a.cycle,item:a};$('returnlive').hidden=false;$('worldresult').textContent='Revisão: '+a.title+' — sala atual preservada.';ui();}
 $('viewlast').onclick=()=>{if(s.last?.preview?.length)reviewItem(s.last);};
 $('pace').oninput=()=>{markSave();ui();};$('focuslatest').onchange=markSave;
 function showGallery(){let box=$('gallery');box.replaceChildren();for(let a of s.archive.slice(-30).reverse()){let btn=document.createElement('button');btn.className='galleryitem';btn.textContent=`#${a.cycle} · ${a.title} · ${a.source?'usou '+a.source:'livre'}${a.removed?' · '+a.removed+' retirados':''}`;btn.disabled=!a.preview?.length;btn.title=btn.disabled?'Versão anterior não guardava os objetos da criação':'Rever esta criação';btn.onclick=()=>reviewItem(a);box.append(btn);}if(!box.children.length)box.textContent='As criações aparecerão aqui.';}
@@ -155,7 +155,7 @@ function reportItem(a){
  'Semente: '+t.seed+' · pressão: '+t.pressure+' · impulsividade: '+pct(t.impulse));
  return lines.join('\n');
 }
-function renderDecision(){const a=preview?.cycle!=null?s.archive.find(x=>x.cycle===preview.cycle):s.last;$('decisiontext').textContent=reportItem(a);}
+function renderDecision(){const a=preview?.item||s.last;$('decisiontext').textContent=reportItem(a);}
 $('decisionpanel').ontoggle=()=>{if($('decisionpanel').open)renderDecision();};
 $('exportdecision').onclick=()=>{
  const data={version:1,generatedAt:new Date().toISOString(),limits:'Até 400 registros por entidade; histórico pode ser herdado. Auditoria não retroativa. Física visual não altera memória criativa.',currentRoom:C.spatial(agents.flatMap(g=>g.state.objects)),observerInterventions:physicsEvents,agents:agents.map(g=>({id:g.id,name:g.name,parent:g.parent,current:C.spatial(g.state.objects),records:g.state.archive.map(a=>({cycle:a.cycle,title:a.title,audit:a.audit||null,summary:reportItem(a),geometry:a.preview||null}))}))};
