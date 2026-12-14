@@ -19,7 +19,7 @@ class NativeBridge:
                 return reply({'session':server.read_session(path=='/api/previous')})
             except Exception as exc:
                 return reply({'error':str(exc)[:180]},500)
-        if method!='POST' or path not in ('/api/save','/api/chat','/api/create','/api/vision'):
+        if method!='POST' or path not in ('/api/save','/api/chat','/api/create','/api/vision','/api/archive'):
             return reply({'error':'Operação não permitida'},403)
         limit=server.MAX_SAVE if path=='/api/save' else server.MAX_BODY
         if not isinstance(body,str) or not 0<len(body.encode('utf-8'))<=limit:
@@ -27,8 +27,9 @@ class NativeBridge:
         try:
             data=json.loads(body)
             if path=='/api/save':
-                server.save_session(data)
-                return reply({'saved':True})
+                archive=server.save_session(data)
+                return reply({'saved':True,'archive':archive})
+            if path=='/api/archive':return reply(server.cognitive_store.query(server.DATA,data))
             return server.model_request(path,data)
         except Exception as exc:
             return reply({'error':str(exc)[:180]},500 if path=='/api/save' else 502)

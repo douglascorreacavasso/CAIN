@@ -3,9 +3,10 @@ import json, pathlib, os, shutil, urllib.request, urllib.error, re, webbrowser, 
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from contextlib import contextmanager
 import secrets
+import cognitive_store
 ROOT=pathlib.Path(__file__).resolve().parent
-VERSION='0.6.6'
-LAB_PATH='/lab.html?v=066'
+VERSION='0.6.7'
+LAB_PATH='/lab.html?v=067'
 BASE='http://127.0.0.1:11434'
 MAX_BODY=1_500_000
 DATA=ROOT/'data'
@@ -55,6 +56,11 @@ def save_session(d):
             if valid:
                 backup=DATA/'previous.tmp';shutil.copyfile(current,backup);os.replace(backup,previous)
         os.replace(temp,current)
+        # JSON is the authoritative session. A failed historical index never invalidates it.
+        try:
+            return cognitive_store.index_session(DATA,d)
+        except Exception as exc:
+            return {'indexed':False,'error':str(exc)[:180]}
 
 def read_session(previous=False):
     with SAVE_LOCK:
@@ -172,17 +178,19 @@ class Handler(SimpleHTTPRequestHandler):
             super().do_GET()
         else:self.out({'error':'Não encontrado'},404)
     def do_POST(self):
-        if not self.local() or self.path not in ('/api/create','/api/save','/api/chat','/api/vision') or self.headers.get_content_type()!='application/json':return self.out({'error':'Requisição recusada'},403)
+        if not self.local() or self.path not in ('/api/create','/api/save','/api/chat','/api/vision','/api/archive') or self.headers.get_content_type()!='application/json':return self.out({'error':'Requisição recusada'},403)
         if self.path=='/api/save':
             try:
                 size=int(self.headers.get('Content-Length','0'))
                 if not 0<size<=MAX_SAVE:return self.out({'error':'Tamanho inválido'},413)
-                save_session(json.loads(self.rfile.read(size)));return self.out({'saved':True})
+                archive=save_session(json.loads(self.rfile.read(size)));return self.out({'saved':True,'archive':archive})
             except Exception as e:return self.out({'error':str(e)[:180]},500)
         try:
             size=int(self.headers.get('Content-Length','0'))
             if not 0<size<=MAX_BODY:return self.out({'error':'Tamanho inválido'},413)
-            result=model_request(self.path,json.loads(self.rfile.read(size)))
+            data=json.loads(self.rfile.read(size))
+            if self.path=='/api/archive':return self.out(cognitive_store.query(DATA,data))
+            result=model_request(self.path,data)
             return self.out(result['data'],result['status'])
         except (BrokenPipeError,ConnectionResetError):pass
         except Exception as e:

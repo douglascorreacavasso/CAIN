@@ -29,8 +29,8 @@ node test_visual_profile.js || exit /b 1
 node test_replay.js || exit /b 1
 where py >nul 2>nul
 if not errorlevel 1 (
-  py -3 -m unittest test_integration.py test_desktop.py test_native.py
+  py -3 -m unittest test_integration.py test_desktop.py test_native.py test_cognitive_store.py
 ) else (
-  python -m unittest test_integration.py test_desktop.py test_native.py
+  python -m unittest test_integration.py test_desktop.py test_native.py test_cognitive_store.py
 )
 exit /b %errorlevel%
