@@ -4,8 +4,8 @@ from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 from contextlib import contextmanager
 import secrets
 ROOT=pathlib.Path(__file__).resolve().parent
-VERSION='0.6.5'
-LAB_PATH='/lab.html?v=065'
+VERSION='0.6.6'
+LAB_PATH='/lab.html?v=066'
 BASE='http://127.0.0.1:11434'
 MAX_BODY=1_500_000
 DATA=ROOT/'data'

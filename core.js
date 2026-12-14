@@ -130,6 +130,25 @@ function visualFeatures(input){
  if(Number.isFinite(input.width)&&Number.isFinite(input.height)&&input.width>0&&input.height>0)labels.push(input.width/input.height>1.15?'formato horizontal':input.height/input.width>1.15?'formato vertical':'formato quase quadrado');
  return labels;
 }
+// Read-only sampled replay format; no commands, code or original image payload.
+const REPLAY_MAX_FRAMES=120,REPLAY_MAX_OBJECTS=100000,REPLAY_FRAME_OBJECTS=4326;
+function replayFrame(value){
+ if(!value||!Number.isFinite(value.t)||value.t<0||!Number.isFinite(value.physicsTime)||value.physicsTime<0||![2,3].includes(value.dimension)||!Array.isArray(value.objects)||value.objects.length>REPLAY_FRAME_OBJECTS||!Array.isArray(value.links)||value.links.length>240)throw Error('Quadro de gravação inválido');
+ const point=p=>Array.isArray(p)&&p.length===3&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<=31);
+ const objects=value.objects.map(o=>{
+  if(!o||!TYPES.includes(o.kind)||!point([o.x,o.y,o.z])||!Number.isFinite(o.size)||o.size<.1||o.size>.85||!/^#[0-9a-f]{6}$/i.test(o.color))throw Error('Objeto de gravação inválido');
+  return {kind:o.kind,x:o.x,y:o.y,z:o.z,size:o.size,color:o.color,motion:0,phase:0,physical:true,orb:o.orb===true};
+ });
+ const links=value.links.map(l=>{if(!l||!point(l.a)||!point(l.b)||!['barra','flexivel','motor'].includes(l.mode))throw Error('Conexão de gravação inválida');return {a:l.a.slice(),b:l.b.slice(),mode:l.mode,origin:l.origin==='CAIN'?'CAIN':'observador'};});
+ const e=value.environment||{},environment={gravityMode:GRAVITY_MODES.includes(e.gravityMode)?e.gravityMode:'vertical',gravityStrength:clamp(num(e.gravityStrength,9.8),-20,20),gravityObjects:!!e.gravityObjects,gravityOrbs:!!e.gravityOrbs,windX:clamp(num(e.windX),-5,5),fieldStrength:clamp(num(e.fieldStrength),-8,8),materialMode:e.materialMode==='variado'?'variado':'uniforme',collisions:!!e.collisions,gravityZones:sanitizeZones(e.gravityZones)};
+ return {t:value.t,physicsTime:value.physicsTime,dimension:value.dimension,room:roomShape(value.room||{}),objects,links,environment};
+}
+function validateReplay(data){
+ if(data?.format!=='cain-replay-v1'||!Array.isArray(data.frames)||!data.frames.length||data.frames.length>REPLAY_MAX_FRAMES)throw Error('Gravação incompatível');
+ let total=0,last=-1;
+ const frames=data.frames.map(value=>{const frame=replayFrame(value);total+=frame.objects.length;if(total>REPLAY_MAX_OBJECTS||frame.t<last)throw Error('Limite ou ordem de gravação inválidos');last=frame.t;return frame;});
+ return {format:'cain-replay-v1',frames};
+}
 function signature(o){return [o.kind,Math.round(o.x),Math.round(o.y),Math.round(o.z),o.color].join(':');}
 function spatial(objects){
  const n=objects.length;if(!n)return {count:0,centerCount:0,centerFraction:0,centroid:null,bounds:null};
@@ -605,5 +624,5 @@ function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.a
  if(region&&item.audit)item.audit.regionPlacement=region;s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,REPLAY_MAX_FRAMES,REPLAY_MAX_OBJECTS,REPLAY_FRAME_OBJECTS,replayFrame,validateReplay,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);

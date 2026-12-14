@@ -1,0 +1,6 @@
+const assert=require('node:assert/strict'),C=require('./core');
+const room=C.editRoomCorner(C.roomShape(),6,[2,1,0]),frame={t:0,physicsTime:2,dimension:3,room,objects:[{kind:'sphere',x:5.5,y:1,z:0,size:.6,color:'#ff3159',orb:true}],links:[{a:[1,2,3],b:[2,3,4],mode:'motor',origin:'CAIN'}],environment:{gravityMode:'orbital',gravityStrength:4}};
+const data={format:'cain-replay-v1',frames:[frame,{...frame,t:.5}]},before=JSON.stringify(data),result=C.validateReplay(data);
+assert.equal(result.frames.length,2);assert.equal(result.frames[0].objects[0].x,5.5);assert(result.frames[0].objects[0].physical);assert.equal(result.frames[0].environment.gravityMode,'orbital');assert.equal(JSON.stringify(data),before);
+let rejected=0;for(const invalid of [{...data,format:'wrong'},{...data,frames:[frame,{...frame,t:-1}]},{...data,frames:[{...frame,objects:[{...frame.objects[0],x:Infinity}]}]},{...data,frames:Array(121).fill(frame)}]){try{C.validateReplay(invalid);}catch{rejected++;}}assert.equal(rejected,4);
+console.log(JSON.stringify({frames:2,invalidRejected:rejected,geometryPreserved:true,passed:true}));
