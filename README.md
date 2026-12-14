@@ -1,3 +1,7 @@
+# V0.4.6 — inicialização e memória desktop mais estáveis
+
+O carregamento aguarda a ponte WebView2 antes de iniciar o prazo da leitura da sessão. O botão Reconectar permite recuperar uma falha de comunicação, sem substituir automaticamente a memória do disco. Gravações nativas não são abandonadas por um prazo artificial de dez segundos, evitando iniciar outra gravação enquanto a anterior ainda está pendente. Após 15 segundos, a interface sinaliza que a gravação continua. A exportação permanece disponível. A execução padrão continua sem servidor HTTP. O modo HTTP opcional mantém os prazos de requisição anteriores. Nenhuma alteração no formato da memória.
+
 # V0.4.5 — abertura nativa sem servidor HTTP
 
 A execução padrão (`INICIAR_WINDOWS.bat`) usa HTML/CSS/JS incorporados em uma janela WebView2 e uma ponte Python para memória e Ollama. Nenhuma porta HTTP é necessária para iniciar o laboratório. O modo HTTP anterior permanece em `python desktop.py --http` e o navegador em seu BAT separado. A memória continua no mesmo diretório. `DIAGNOSTICO_WINDOWS.bat` testa a interface e gravação temporária sem tocar na sessão real; falhas do lançador registram `startup.log` em `%LOCALAPPDATA%/CAIN_Lab`. Treino continua no worker local e arquivos permanecem no computador. A janela WebView2 ainda requer validação no Windows.

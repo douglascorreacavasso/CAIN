@@ -7,6 +7,7 @@ node test_brain.js || exit /b 1
 node test_learning.js || exit /b 1
 node test_recipes.js || exit /b 1
 node test_worker.js || exit /b 1
+node test_transport.js || exit /b 1
 where py >nul 2>nul
 if not errorlevel 1 (
   py -3 -m unittest test_integration.py test_desktop.py test_native.py
