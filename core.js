@@ -22,7 +22,7 @@ function decide(s,random=Math.random,command='auto'){
 }
 // V0.4 — reusable composition recipes, chosen rather than hard-coded sequences.
 const RECIPES=['espiral','rede','simetria','ondas','torres','anéis','órgão','portal','mosaico'];
-function procedural(s,d){
+function procedural(s,d,forcedRecipe=null){
  const r=rng(d.seed^(d.source?hash(d.source.fingerprint||d.source.name):0));
  const palette=(d.source?.palette||[]).filter(c=>/^#[0-9a-f]{6}$/i.test(c));
  if(!palette.length)palette.push('#ff5268','#53e5f9','#f9be58','#a98aff','#55eea4');
@@ -35,6 +35,7 @@ function procedural(s,d){
  let pick=r()*weights.reduce((a,b)=>a+b,0),recipe=choices.find((_,i)=>(pick-=weights[i])<=0)||choices[0];
  const theme=/\b(flor|flores|flower|rosa|margarida)\b/.test(text)?'flor':/\b(arvore|floresta|tree)\b/.test(text)?'árvore':/\b(oceano|mar|onda|agua)\b/.test(text)?'oceano':/\b(cidade|casa|predio|castelo)\b/.test(text)?'cidade':null;
  if(theme&&r()<.6)recipe=({flor:'simetria','árvore':'órgão',oceano:'ondas',cidade:'torres'})[theme];
+ if(forcedRecipe&&RECIPES.slice(0,8).includes(forcedRecipe))recipe=forcedRecipe;
  const objects=[],tau=Math.PI*2,rot=r()*tau, n=12+Math.floor(r()*9+d.pressure*12),R=2.1+r()*.9;
  const add=(kind,x,y,z,size,color,motion=0,phase=0)=>objects.push({kind,x,y,z,size,color,motion,phase});
  const col=i=>palette[i%palette.length];
@@ -67,6 +68,33 @@ function procedural(s,d){
 function validate(result){if(!result||!Array.isArray(result.objects))throw Error('Criação inválida');
  const objects=result.objects.slice(0,40).filter(o=>o&&TYPES.includes(o.kind)).map(o=>({kind:o.kind,x:clamp(num(o.x),-4.2,4.2),y:clamp(num(o.y),-4.2,4.2),z:clamp(num(o.z),-4.2,4.2),size:clamp(num(o.size,.5),.1,.85),color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#53e5f9',motion:clamp(num(o.motion),0,3),phase:clamp(num(o.phase),0,6.283)}));
  if(!objects.length)throw Error('Nenhum objeto válido');return {title:str(result.title,100)||'Criação sem título',objects,recipe:RECIPES.includes(result.recipe)?result.recipe:null,action:result.action==='replace'?'replace':'add',usedInput:result.usedInput===true};}
+// Bounded declarative geometry genomes, never generated code.
+const GEOMETRY_BASES=Object.freeze(RECIPES.slice(0,8)),GEOMETRY_SCALES=Object.freeze([.55,.7,.85]),GEOMETRY_SPACING=Object.freeze([1,1.8,2.4]),GEOMETRY_AXES=Object.freeze(['x','y','z']);
+function validGenome(g,dimension=3){
+ return !!g&&GEOMETRY_BASES.includes(g.a)&&GEOMETRY_BASES.includes(g.b)&&g.a!==g.b&&GEOMETRY_SCALES.includes(g.scale)&&GEOMETRY_SPACING.includes(g.spacing)&&GEOMETRY_AXES.includes(g.axis)&&(dimension!==2||g.axis!=='z')&&typeof g.mirror==='boolean';
+}
+function genomeId(g){return [g.a,g.b,g.scale,g.spacing,g.axis,g.mirror?1:0].join('~');}
+function geometryPair(s,d,g){
+ if(!validGenome(g,s.dimension))throw Error('Genoma inválido');
+ const first=procedural(s,d,g.a),second=procedural(s,{...d,seed:(d.seed^0x9e3779b9)>>>0},g.b);
+ const sample=items=>items.length<=20?items:Array.from({length:20},(_,i)=>items[Math.floor(i*items.length/20)]);
+ const part=(result,sign,mirror)=>sample(validate(result).objects).map(o=>{
+  const p={...o,x:o.x*g.scale,y:o.y*g.scale,z:o.z*g.scale,size:clamp(o.size*g.scale,.1,.85)};
+  if(mirror)p[g.axis]*=-1;p[g.axis]+=sign*g.spacing/2;return p;
+ });
+ let objects=[...part(first,-1,false),...part(second,1,g.mirror)];
+ const extent=Math.max(1,...objects.flatMap(o=>[Math.abs(o.x),Math.abs(o.y),Math.abs(o.z)]))/4.2;
+ if(extent>1)objects=objects.map(o=>({...o,x:o.x/extent,y:o.y/extent,z:o.z/extent,size:clamp(o.size/extent,.1,.85)}));
+ return {first,second,candidate:{title:'Composição experimental · '+g.a+' + '+g.b,recipe:null,objects,action:d.action,usedInput:!!d.source}};
+}
+function geometryClearance(objects,dimension=3){
+ let overlap=0,pairs=0;
+ for(let i=0;i<objects.length;i++)for(let j=0;j<i;j++){
+  const a=objects[i],b=objects[j],distance=Math.hypot(a.x-b.x,a.y-b.y,dimension===2?0:a.z-b.z);
+  overlap+=clamp(1-distance/Math.max(.1,a.size+b.size),0,1);pairs++;
+ }
+ return pairs?1-overlap/pairs:1;
+}
 function signature(o){return [o.kind,Math.round(o.x),Math.round(o.y),Math.round(o.z),o.color].join(':');}
 function spatial(objects){
  const n=objects.length;if(!n)return {count:0,centerCount:0,centerFraction:0,centroid:null,bounds:null};
@@ -262,5 +290,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);

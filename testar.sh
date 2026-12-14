@@ -14,4 +14,5 @@ node test_forces.js
 node test_tools.js
 node test_combinations.js
 node test_sequences.js
+node test_genomes.js
 python3 -m unittest test_integration.py test_desktop.py test_native.py
