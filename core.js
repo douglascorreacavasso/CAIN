@@ -659,6 +659,49 @@ function reuseWorld(s,d){
  return {...audit,result:{title:'E se? '+best.name+' · geração '+generation,objects:best.objects,recipe:null,action:'add',usedInput:false}};
 }
 
+
+// Budgeted curiosity: compare new hypotheses to actual retained discoveries.
+const CURIOSITY_MEMORY_LIMIT=96,CURIOSITY_BUDGET=8;
+function curiosityMemory(records,dimension){
+ if(!Array.isArray(records))return [];
+ return records.slice(-CURIOSITY_MEMORY_LIMIT).filter(x=>x&&typeof x.key==='string'&&x.key.length<=100&&[2,3].includes(x.descriptor?.dimension)&&(dimension===undefined||x.descriptor.dimension===dimension)&&validDescriptor(x.descriptor,x.descriptor.dimension));
+}
+function curiousWorld(s,d,baseline,records=[]){
+ ensureObjectIds(s);
+ const dimension=s.dimension===2?2:3,pool=s.objects.slice(-60),r=rng(d.seed>>>0);
+ if(pool.length<2)return {version:2,adopted:false,dimension,trials:[],reason:'São necessários dois objetos existentes.'};
+ const depth=Math.max(...pool.map(o=>o.generation)),advanced=pool.filter(o=>o.generation===depth),a=advanced[Math.floor(r()*advanced.length)];
+ const peers=pool.filter(o=>o!==a),b=peers[Math.floor(r()*peers.length)],parents=[a.objectId,b.objectId],generation=Math.min(1000000,1+Math.max(a.generation,b.generation));
+ const family=[a.kind,b.kind].sort().join('+'),memory=curiosityMemory(records,dimension),known=new Set(memory.map(x=>x.key)),origin=shapeDescriptor([a,b],dimension);
+ const recent=s.archive.slice(-12).map(x=>x.shapeDescriptor).filter(x=>validDescriptor(x,dimension));
+ const reference=[...recent,...memory.map(x=>x.descriptor)];
+ const metrics=objects=>{const descriptor=shapeDescriptor(objects,dimension),difference=shapeDistance(descriptor,origin),novelty=reference.length?Math.min(...reference.map(x=>shapeDistance(descriptor,x))):difference;return {descriptor,difference,novelty,clearance:descriptor.clearance,score:.55*novelty+.25*difference+.20*descriptor.clearance};};
+ const baselineMetrics=metrics(validate(baseline).objects);
+ const layouts=['linha','anel','zigue-zague','grade','arco',...(dimension===3?['hélice']:[])],plans=[];
+ for(const layout of layouts)for(const count of [3,4,5,6])for(const spacing of [.9,1.25,1.6]){
+  const key=[family,layout,count,spacing].join(':');if(!known.has(key))plans.push({key,layout,count,spacing,rank:r()});
+ }
+ plans.sort((x,y)=>x.rank-y.rank);
+ const trials=plans.slice(0,CURIOSITY_BUDGET).map(({rank,...p})=>{
+  const objects=Array.from({length:p.count},(_,i)=>{
+   const t=i-(p.count-1)/2,theta=i*2*Math.PI/p.count,step=p.spacing;let x=0,y=0,z=0;
+   if(p.layout==='linha')y=t*step;
+   if(p.layout==='anel'){x=Math.cos(theta)*step*1.6;y=Math.sin(theta)*step*1.6;}
+   if(p.layout==='zigue-zague'){x=t*step;y=(i%2?.65:-.65)*step;}
+   if(p.layout==='grade'){x=(i%3-1)*step;y=(Math.floor(i/3)-(p.count>3?.5:0))*step;}
+   if(p.layout==='arco'){const q=Math.PI*i/(p.count-1);x=Math.cos(q)*step*1.8;y=Math.sin(q)*step*1.8-step*.5;}
+   if(p.layout==='hélice'){x=Math.cos(theta)*step;y=Math.sin(theta)*step;z=t*step*.8;}
+   const parent=i%2?b:a;return {...parent,x,y,z,size:clamp(parent.size*.8,.1,.85)};
+  });
+  const m=metrics(objects),eligible=m.novelty>=.035&&m.difference>.05&&m.clearance>=.95;
+  return {...p,...m,eligible,objects};
+ });
+ const best=trials.filter(t=>t.eligible).sort((x,y)=>y.score-x.score||x.key.localeCompare(y.key))[0];
+ const audit={version:2,dimension,parents,generation,seed:d.seed>>>0,scope:'hipóteses geométricas parametrizadas em cópias; não simula física',memoryCount:memory.length,remaining:plans.length,baseline:{novelty:baselineMetrics.novelty,score:baselineMetrics.score},trials:trials.map(({objects,descriptor,...m})=>m),adopted:!!best,selected:best?.key||null};
+ if(!best)return {...audit,reason:plans.length?'Nenhuma hipótese amostrada satisfez novidade, diferença e clearance.':'Repertório conhecido para este par de tipos; nenhuma hipótese restante.'};
+ return {...audit,selectedLayout:best.layout,descriptor:best.descriptor,deltaBaseline:best.score-baselineMetrics.score,result:{title:'E se? '+best.layout+' · '+best.count+' objetos · G'+generation,objects:best.objects,recipe:null,action:'add',usedInput:false}};
+}
+
 function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.auditLive&&d.regionPlacement){const p=placeRegion(v.objects,roomShape(d.regionPlacement.room),d.regionPlacement.id,s.dimension);v.objects=p.objects;region={...d.regionPlacement,applied:p.applied,scale:p.scale};}let last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
  let before=s.objects.length,trace=d.auditLive,prior=trace?spatial(s.objects):null;
  const capacity=objectCapacity(s);let removedIds=[];
@@ -672,5 +715,5 @@ function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.a
  if(region&&item.audit)item.audit.regionPlacement=region;s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,ensureObjectIds,restoreObjects,reuseWorld,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,REPLAY_MAX_FRAMES,REPLAY_MAX_OBJECTS,REPLAY_FRAME_OBJECTS,replayFrame,validateReplay,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,ensureObjectIds,restoreObjects,reuseWorld,curiousWorld,curiosityMemory,CURIOSITY_MEMORY_LIMIT,CURIOSITY_BUDGET,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,REPLAY_MAX_FRAMES,REPLAY_MAX_OBJECTS,REPLAY_FRAME_OBJECTS,replayFrame,validateReplay,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
