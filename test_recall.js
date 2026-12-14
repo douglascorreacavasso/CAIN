@@ -1,0 +1,11 @@
+const assert=require('node:assert/strict'),C=require('./core'),B=require('./brain');
+const s=C.state(),b=B.brain(s),source={name:'imagem',fingerprint:'abc',kind:'image/jpeg'};
+const d={source,mode:'orbit',action:'add',policy:{modePolicy:'contextual'}};
+const before=JSON.stringify(s),reply={source:B.sourceId(source),associations:[{mode:'garden',weight:80}]};
+let r=B.recallDecision(s,d,reply);assert.equal(d.mode,'garden');assert(r.changed);assert.equal(JSON.stringify(s),before);
+assert.equal(B.recallDecision(s,d,{...reply,source:'input:other'}),null);
+const random={...d,mode:'orbit',policy:{modePolicy:'exploração ponderada'}};
+assert.equal(B.recallDecision(s,random,reply).applied,false);assert.equal(random.mode,'orbit');
+b.coldEdges={[B.sourceId(source)+'|inspirou|mode:garden']:{weight:-20}};
+r=B.recallDecision(s,d,reply);assert.equal(Object.keys(r.recalled).length,0);assert.equal(r.applied,false);
+assert.equal(b.feedback,0);console.log(JSON.stringify({historicalMode:'garden',memoryUnchanged:true,sourceIsolation:true,explorationPreserved:true,localPriority:true,passed:true}));

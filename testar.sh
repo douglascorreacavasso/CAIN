@@ -26,4 +26,5 @@ node test_regions_memory.js
 node test_hull_zones.js
 node test_visual_profile.js
 node test_replay.js
+node test_recall.js
 python3 -m unittest test_integration.py test_desktop.py test_native.py test_cognitive_store.py

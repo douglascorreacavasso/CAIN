@@ -20,6 +20,21 @@ class CognitiveTests(unittest.TestCase):
             self.assertEqual(store.query(root,q)['total'],2)
             self.assertEqual(len(store.query(root,{'action':'catalog'})['timelines']),2)
             self.assertTrue((root/'cognitive.sqlite3').is_file())
+    def test_recall_isolation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp)
+            key='a'*32
+            source='input:abc'
+            edge=source+'|inspirou|mode:garden'
+            good={'a':source,'b':'mode:garden','type':'inspirou','weight':4}
+            store.index_session(root,{'archiveTimeline':key,'agents':[{'id':1,'state':{'brain':{'edges':{edge:good}}}}]})
+            store.index_session(root,{'archiveTimeline':key,'agents':[{'id':1,'state':{'brain':{'edges':{}}}}]})
+            q={'action':'recall','timeline':key,'agent':1,'source':source}
+            self.assertEqual(store.query(root,q)['associations'],[{'mode':'garden','weight':4}])
+            self.assertEqual(store.query(root,{**q,'agent':2})['associations'],[])
+            self.assertEqual(store.query(root,{**q,'source':'input:other'})['associations'],[])
+            self.assertEqual(store.query(root,{**q,'timeline':'b'*32})['associations'],[])
+            with self.assertRaises(ValueError):store.query(root,{**q,'source':'input:bad%'})
     def test_paging_edges_and_rejection(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=pathlib.Path(tmp)

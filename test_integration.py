@@ -38,17 +38,17 @@ class Integration(unittest.TestCase):
             self.assertEqual(status, 200, path)
             self.assertTrue(body)
     def test_startup_entry_is_lab_not_storefront(self):
-        for path in ('/', '/index.html', '/lab.html?v=067'):
+        for path in ('/', '/index.html', '/lab.html?v=068'):
             status, body = self.request(path)
             self.assertEqual(status,200,path)
             self.assertIn(b'id="world"',body)
             self.assertIn(b'id="run"',body)
-            self.assertIn(b'app.js?v=067',body)
+            self.assertIn(b'app.js?v=068',body)
             self.assertNotIn(b'archive/refs/heads/main.zip',body)
         status,body=self.request('/api/health')
         self.assertEqual(status,200)
         self.assertEqual(json.loads(body),{'service':'CAIN_Lab','version':server.VERSION,'entry':'/lab.html','instance':self.http.instance_id})
-        self.assertTrue((server.server_base(self.http)+server.LAB_PATH).endswith('/lab.html?v=067'))
+        self.assertTrue((server.server_base(self.http)+server.LAB_PATH).endswith('/lab.html?v=068'))
 
     def test_dynamic_port_and_real_startup(self):
         from desktop import verify_startup

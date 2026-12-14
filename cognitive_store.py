@@ -1,5 +1,6 @@
 """Independent local historical graph index. No model calls or code execution."""
 import json
+import math
 import re
 import sqlite3
 from contextlib import contextmanager
@@ -76,6 +77,22 @@ def query(directory, request):
         timeline,agent,kind=request.get('timeline'),request.get('agent'),request.get('kind','node')
         if not isinstance(timeline,str) or not KEY.fullmatch(timeline) or type(agent) is not int or not 1<=agent<=2**53-1 or kind not in ('node','edge'):
             raise ValueError('Entidade ou tipo inválido')
+        if request.get('action')=='recall':
+            source=request.get('source')
+            if not isinstance(source,str) or not re.fullmatch(r'input:[a-zA-Z0-9_-]{0,80}',source):
+                raise ValueError('Estímulo inválido')
+            modes=('constellation','orbit','architecture','swarm','fracture','garden','rhythm','sculpture')
+            keys=[source+'|inspirou|mode:'+m for m in modes]
+            rows=db.execute("SELECT id,payload FROM knowledge WHERE timeline=? AND agent=? AND kind='edge' AND id IN (?,?,?,?,?,?,?,?)",(timeline,agent,*keys)).fetchall()
+            associations=[]
+            for ident,payload in rows:
+                item=json.loads(payload)
+                mode=modes[keys.index(ident)]
+                weight=item.get('weight')
+                if item.get('a')!=source or item.get('b')!='mode:'+mode or item.get('type')!='inspirou' or type(weight) not in (int,float) or not math.isfinite(weight):
+                    continue
+                associations.append({'mode':mode,'weight':max(-100,min(100,weight))})
+            return {'source':source,'associations':associations}
         term=request.get('term','')
         offset=request.get('offset',0)
         if not isinstance(term,str) or len(term)>160 or type(offset) is not int or not 0<=offset<=10_000_000:

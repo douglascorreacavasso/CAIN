@@ -27,6 +27,7 @@ node test_regions_memory.js || exit /b 1
 node test_hull_zones.js || exit /b 1
 node test_visual_profile.js || exit /b 1
 node test_replay.js || exit /b 1
+node test_recall.js || exit /b 1
 where py >nul 2>nul
 if not errorlevel 1 (
   py -3 -m unittest test_integration.py test_desktop.py test_native.py test_cognitive_store.py

@@ -65,6 +65,28 @@ function behaviorProfile(s){
 }
 function behaviorEvent(s,kind,mode){if(!modes.includes(mode))return;const b=brain(s),p=b.behavior||(b.behavior={}),bucket=p[kind]||(p[kind]={});bucket[mode]=Math.min(1000000,(bucket[mode]||0)+1);}
 
+// Historical retrieval is a read-only influence, never a replay of feedback.
+function recallDecision(s,d,reply){
+ const b=brain(s),src=d.source?sourceId(d.source):null;
+ if(!src||!reply||reply.source!==src||!Array.isArray(reply.associations))return null;
+ const historical={};
+ for(const v of reply.associations.slice(0,8))if(v&&modes.includes(v.mode)&&Number.isFinite(v.weight))historical[v.mode]=clip(v.weight,-100,100);
+ const local={},recalled={};
+ for(const m of modes){
+  const id=src+'|inspirou|mode:'+m,e=b.nodes[src]&&b.edges[id]||b.coldEdges?.[id];
+  if(e&&Number.isFinite(e.weight))local[m]=e.weight;else if(Object.hasOwn(historical,m))recalled[m]=historical[m];
+ }
+ const modeBefore=d.mode,applied=d.policy?.modePolicy==='contextual'&&Object.keys(recalled).length>0;
+ let before=null,after=null;
+ if(applied){
+  const x=features(s,d),total=Object.values(b.counts).reduce((a,v)=>a+v,0);
+  const score=(m,w)=>predict(b,m,x)+.35*Math.sqrt(Math.log(2+total)/(1+b.counts[m]))+Math.tanh((w||0)/8)*.18-(s.archive.slice(-4).some(a=>a.mode===m)?.22:0);
+  before=Object.fromEntries(modes.map(m=>[m,score(m,local[m])]));
+  after=Object.fromEntries(modes.map(m=>[m,score(m,local[m]??recalled[m])]));
+  d.mode=modes.reduce((best,m)=>after[m]>after[best]?m:best,modes[0]);d.policy.scores=after;
+ }
+ return {source:src,local,recalled,applied,modeBefore,modeAfter:d.mode,changed:modeBefore!==d.mode,baselineScores:before,scores:after,origin:'SQLite da própria linha de experiência; associação histórica, não feedback novo'};
+}
 function decide(s,r=Math.random,command='auto'){let d=C.decide(s,r,command),b=brain(s);let x=features(s,d),src=d.source?sourceId(d.source):null;let epsilon=.22+s.impulse*.42+s.pressure*.0015; let explorationRoll=r();d.policy={...d.policy,epsilon,explorationRoll,modePolicy:explorationRoll>epsilon?'contextual':'exploração ponderada'};if(explorationRoll>epsilon){let total=Object.values(b.counts).reduce((a,v)=>a+v,0);let scores=modes.map(m=>{let e=src?b.edges[src+'|inspirou|mode:'+m]:null;return predict(b,m,x)+.35*Math.sqrt(Math.log(2+total)/(1+b.counts[m]))+(e?Math.tanh(e.weight/8)*.18:0)-(s.archive.slice(-4).some(a=>a.mode===m)?.22:0);});d.mode=modes[scores.indexOf(Math.max(...scores))];d.policy.scores=Object.fromEntries(modes.map((m,i)=>[m,scores[i]]));}d.features=x;return d;}
 // Contextual placement preferences are learned from real operator feedback only.
 function layoutContext(obs){
@@ -353,5 +375,5 @@ function shareRegions(sender,receiver,senderId){
 }
 function recordExploration(s,id){if(!/^[012-]+,[012-]+,[012-]+$/.test(id)||!id.split(',').every(k=>['-1','0','1'].includes(k)))return false;const b=brain(s),v=b.explorationVisits||(b.explorationVisits={});v[id]=Math.min(1000000,(v[id]||0)+1);const n=node(b,'region:'+id,'Região '+id,'input'),m=node(b,'strategy:explore','Exploração espacial','strategy');edge(b,m,n,'visitou');trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;brain(copy).behavior={};return copy;}
-const api={observeVisual,behaviorProfile,chooseRegion,learnRegion,shareRegions,maxColdNodes,maxColdEdges,recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
+const api={sourceId,recallDecision,observeVisual,behaviorProfile,chooseRegion,learnRegion,shareRegions,maxColdNodes,maxColdEdges,recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);
