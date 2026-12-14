@@ -1,0 +1,8 @@
+#!/usr/bin/env sh
+set -eu
+cd "$(dirname "$0")"
+node test_core.js
+node test_brain.js
+node test_recipes.js
+node test_worker.js
+python3 -m unittest test_integration.py

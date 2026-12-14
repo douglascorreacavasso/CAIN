@@ -1,0 +1,15 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+where node >nul 2>nul || (echo Instale Node.js para executar os testes. & exit /b 1)
+node test_core.js || exit /b 1
+node test_brain.js || exit /b 1
+node test_recipes.js || exit /b 1
+node test_worker.js || exit /b 1
+where py >nul 2>nul
+if not errorlevel 1 (
+  py -3 -m unittest test_integration.py
+) else (
+  python -m unittest test_integration.py
+)
+exit /b %errorlevel%

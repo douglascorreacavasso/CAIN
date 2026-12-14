@@ -1,0 +1,3 @@
+/* Accelerated CPU simulation in a dedicated worker; no synthetic user feedback. */
+importScripts('core.js','brain.js');
+onmessage=({data:{state,cycles,seed}})=>{try{let r=Cain.rng(seed),sum=0,start=performance.now();state.objects=[];for(let i=0;i<cycles;i++){let d=Brain.decide(state,r,'training'),p=Cain.procedural(state,d);let a=Brain.commit(state,p,d,'simulação',true);sum+=a.novelty;if((i+1)%1000===0&&i+1<cycles)postMessage({progress:i+1,checkpoint:state.brain});else if((i+1)%500===0)postMessage({progress:i+1});}postMessage({done:true,brain:state.brain,mean:sum/cycles,ms:performance.now()-start});}catch(e){postMessage({error:String(e)});}};

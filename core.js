@@ -1,0 +1,79 @@
+/* CAIN v0.1 — bounded creative policies and world mutations; no generated code is executed. */
+(function(root){
+'use strict';
+const DNA=Object.freeze({create:true,seekNovelty:true,learnFeedback:true,mayIgnoreInput:true,maxObjects:180,maxArchive:400,maxInputs:30});
+const TYPES=['sphere','cube','ring','pyramid','line','spark'];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const num=(v,f=0)=>typeof v==='number'&&Number.isFinite(v)?v:f;
+const str=(v,n=160)=>typeof v==='string'?v.slice(0,n):'';
+function rng(seed){let x=seed>>>0;return()=>{x=(x+0x6D2B79F5)>>>0;let t=Math.imul(x^(x>>>15),x|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+function hash(s){let h=2166136261;for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;}
+function state(){return {cycle:0,pressure:0,impulse:0.92,inputs:[],objects:[],archive:[],preferences:{},last:null,dimension:3};}
+function accept(s,a){s.inputs.unshift(a);s.inputs=s.inputs.slice(0,DNA.maxInputs);}
+function decide(s,random=Math.random,command='auto'){
+ let p=clamp(s.pressure/100,0,1),r=random(),source=null;
+ if(s.inputs.length&&r<0.67){source=s.inputs[Math.floor(random()*Math.min(s.inputs.length,6))];}
+ const modes=['constellation','orbit','architecture','swarm','fracture','garden','rhythm','sculpture'];
+ const recent=s.archive.slice(-5).map(a=>a.mode);
+ const weights=modes.map(m=>Math.max(.15,1+(s.preferences[m]||0)*.2-(recent.includes(m)?(.45+p*.35):0)));
+ let pick=random()*weights.reduce((a,b)=>a+b,0),mode=modes[0];for(let i=0;i<modes.length;i++){pick-=weights[i];if(pick<=0){mode=modes[i];break;}}
+ let action=random()<(.14+p*.19)?'replace':'add';
+ return {source,mode,action,command,pressure:p,seed:Math.floor(random()*4294967296)};
+}
+// V0.4 — reusable composition recipes, chosen rather than hard-coded sequences.
+const RECIPES=['espiral','rede','simetria','ondas','torres','anéis','órgão','portal','mosaico'];
+function procedural(s,d){
+ const r=rng(d.seed^(d.source?hash(d.source.fingerprint||d.source.name):0));
+ const palette=(d.source?.palette||[]).filter(c=>/^#[0-9a-f]{6}$/i.test(c));
+ if(!palette.length)palette.push('#ff5268','#53e5f9','#f9be58','#a98aff','#55eea4');
+ const text=(d.source?.text||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ const cells=Array.isArray(d.source?.cells)?d.source.cells.filter(c=>typeof c==='string'&&/^#[0-9a-f]{6}$/i.test(c)):[];
+ const options={constellation:['rede','espiral','simetria'],orbit:['anéis','portal','espiral'],architecture:['torres','rede','portal'],swarm:['órgão','rede','simetria'],fracture:['rede','ondas','simetria'],garden:['órgão','simetria','torres'],rhythm:['ondas','anéis','espiral'],sculpture:['espiral','portal','órgão']};
+ let choices=[...(options[d.mode]||RECIPES.slice(0,8))];if(cells.length===36)choices.push('mosaico');
+ const recent=s.archive.slice(-6).map(a=>a.recipe),stats=s.brain?.recipeStats||{};
+ let weights=choices.map(k=>Math.max(.12,1+(stats[k]?.mean||0)*.4-(recent.includes(k)?.65:0)+(k==='mosaico'?.5:0)));
+ let pick=r()*weights.reduce((a,b)=>a+b,0),recipe=choices.find((_,i)=>(pick-=weights[i])<=0)||choices[0];
+ const theme=/\b(flor|flores|flower|rosa|margarida)\b/.test(text)?'flor':/\b(arvore|floresta|tree)\b/.test(text)?'árvore':/\b(oceano|mar|onda|agua)\b/.test(text)?'oceano':/\b(cidade|casa|predio|castelo)\b/.test(text)?'cidade':null;
+ if(theme&&r()<.6)recipe=({flor:'simetria','árvore':'órgão',oceano:'ondas',cidade:'torres'})[theme];
+ const objects=[],tau=Math.PI*2,rot=r()*tau, n=12+Math.floor(r()*9+d.pressure*12),R=2.1+r()*.9;
+ const add=(kind,x,y,z,size,color,motion=0,phase=0)=>objects.push({kind,x,y,z,size,color,motion,phase});
+ const col=i=>palette[i%palette.length];
+ if(recipe==='mosaico'){
+  for(let i=0;i<36;i++){let x=(i%6-2.5)*.95,y=(2.5-Math.floor(i/6))*.95,c=cells[i],lum=(parseInt(c.slice(1,3),16)+parseInt(c.slice(3,5),16)+parseInt(c.slice(5,7),16))/765;add(r()<.18?'sphere':'cube',x,y,(lum-.5)*4,.35+lum*.22,c,.15,i*.17);}
+ }else if(recipe==='órgão'&&theme==='árvore'){
+  for(let i=0;i<8;i++)add('sphere',0,-3+i*.53,0,.35,'#a9794c');
+  for(let i=0;i<24;i++){let a=i*2.39996,rad=.65+Math.sqrt(i/24)*2.1;add('sphere',Math.cos(a)*rad,1.1+Math.cos(rad)*1.3,Math.sin(a)*rad,.28+r()*.33,col(i),.5,a%tau);}
+ }else if(recipe==='simetria'&&theme==='flor'){
+  let petals=5+Math.floor(r()*5);for(let i=0;i<petals;i++){let a=i*tau/petals;for(let j=1;j<=3;j++)add('sphere',Math.cos(a)*j*.52,1+Math.sin(a)*j*.52,Math.sin(a*2)*j*.1,.25+j*.09,col(i),.4,a);}
+  add('sphere',0,1,0,.53,'#f9be58');for(let j=0;j<5;j++)add('sphere',0,-.3-j*.5,0,.22,'#55aa68');
+ }else for(let i=0;i<n;i++){
+  let a=i*tau/n+rot, t=i/(n-1),x,y,z,kind='sphere',size=.25+r()*.35;
+  switch(recipe){
+   case 'espiral': {let rad=.4+t*R;x=Math.cos(a*2.8)*rad;y=(t-.5)*6;z=Math.sin(a*2.8)*rad;kind=i%4?'sphere':'ring';break;}
+   case 'rede': {let j=i%6,layer=Math.floor(i/6),b=j*tau/6+rot+layer*.3;x=Math.cos(b)*(1.1+layer*.32);y=(layer-2)*.95;z=Math.sin(b)*(1.1+layer*.32);kind=i%3?'sphere':'line';break;}
+   case 'simetria': {let rad=R*(.5+.4*Math.cos(5*a));x=Math.cos(a)*rad;y=Math.sin(a)*rad;z=Math.sin(3*a)*.7;kind=i%4?'sphere':'spark';break;}
+   case 'ondas': {x=(t-.5)*6.5;y=Math.sin(a*2)*1.6;z=Math.cos(a*3)*1.35;kind=i%5?'ring':'sphere';break;}
+   case 'torres': {let j=i%5,level=Math.floor(i/5),b=j*tau/5+rot;x=Math.cos(b)*R;y=-3+level*.78;z=Math.sin(b)*R;kind=level===Math.floor((n-1)/5)?'pyramid':'cube';break;}
+   case 'anéis': {let b=i*2.39996;x=Math.cos(b)*R;y=Math.sin(a*2)*1.4;z=Math.sin(b)*R;kind=i%3?'ring':'spark';break;}
+   case 'órgão': {let b=i*2.39996, v=1-2*t,rad=Math.sqrt(1-v*v)*R;x=Math.cos(b)*rad;y=v*R;z=Math.sin(b)*rad;kind=i%4?'sphere':'pyramid';break;}
+   case 'portal': default: {x=Math.cos(a)*R;y=Math.sin(a)*R;z=Math.sin(a*2)*.4;kind=i%3?'cube':'ring';break;}
+  }
+  // Mutação de composição aumenta com a pressão, sem abandonar sua estrutura.
+  const jitter=d.pressure*.45;add(kind,x+(r()-.5)*jitter,y+(r()-.5)*jitter,z+(r()-.5)*jitter,size,col(i),.25+r()*1.4,a%tau);
+ }
+ const titles={'espiral':'Espiral em evolução','rede':'Rede interligada','simetria':'Simetria viva','ondas':'Ondas em camadas','torres':'Cidade de torres','anéis':'Constelação de anéis','órgão':'Organismo geométrico','portal':'Portal dimensional','mosaico':'Relevo cromático da imagem'};
+ return {title:titles[recipe]+(theme?' · '+theme:''),recipe,objects,action:d.action,usedInput:!!d.source};
+}
+function validate(result){if(!result||!Array.isArray(result.objects))throw Error('Criação inválida');
+ const objects=result.objects.slice(0,40).filter(o=>o&&TYPES.includes(o.kind)).map(o=>({kind:o.kind,x:clamp(num(o.x),-4.2,4.2),y:clamp(num(o.y),-4.2,4.2),z:clamp(num(o.z),-4.2,4.2),size:clamp(num(o.size,.5),.1,.85),color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#53e5f9',motion:clamp(num(o.motion),0,3),phase:clamp(num(o.phase),0,6.283)}));
+ if(!objects.length)throw Error('Nenhum objeto válido');return {title:str(result.title,100)||'Criação sem título',objects,recipe:RECIPES.includes(result.recipe)?result.recipe:null,action:result.action==='replace'?'replace':'add',usedInput:result.usedInput===true};}
+function signature(o){return [o.kind,Math.round(o.x),Math.round(o.y),Math.round(o.z),o.color].join(':');}
+function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
+ let before=s.objects.length;
+ s.objects=(v.action==='replace'?[]:s.objects).concat(v.objects).slice(-DNA.maxObjects);s.cycle++;
+ let item={cycle:s.cycle,title:v.title,mode:d.mode,engine,source:v.usedInput&&d.source?d.source.name:null,offered:(d.offered||d.source)?.name||null,recipe:v.recipe,count:v.objects.length,novelty,signatures:sig,pressure:s.pressure,action:v.action,removed:v.action==='replace'?before:Math.max(0,before+v.objects.length-DNA.maxObjects),preview:v.objects};
+ s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
+function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
+function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+})(globalThis);

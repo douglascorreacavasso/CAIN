@@ -1,0 +1,61 @@
+# CAIN Lab v0.2 — laboratório de criatividade artificial
+
+Experimento local inspirado na ideia de uma entidade criativa dentro de uma sala virtual. Não é uma reprodução oficial do personagem e não demonstra consciência artificial.
+
+## Iniciar
+
+Extraia o ZIP em uma pasta gravável. No Windows, execute `INICIAR_WINDOWS.bat` (Python 3 necessário). Em outros sistemas: `python3 server.py`. O navegador local abre em http://127.0.0.1:8765. Ollama é opcional; não é necessário para o motor procedural ou para o treinamento acelerado. Use uma única aba de controle por instância para evitar gravações concorrentes de sessões divergentes.
+
+## Experimento
+
+- Arraste arquivos para a sala ou use a caixa de texto. Todas as entidades recebem o estímulo, mas cada uma pode usá-lo ou não. Imagens têm paleta e miniatura, textos têm trecho textual, demais arquivos têm metadados e hash; não são interpretados semanticamente em todos os formatos. Arquivos até 32 MB. Os originais não são duplicados no banco de memória.
+- Ative CAIN para exploração espontânea; MAIS exige outro ciclo da entidade selecionada. Gostei/Não gostei ajustam a política dessa entidade. A impulsividade altera o intervalo de criação e a exploração; a pressão modifica a geração e as escolhas.
+- Alterne 2D/3D, arraste a sala ou o cubo, use as faces e o zoom. O renderizador usa projeção tridimensional em Canvas, não um motor de colisões de malhas.
+- O grafo registra estímulos, estratégias, criações, formas e avaliações. Relações têm pesos; associações estímulo/estratégia influenciam escolhas futuras. O desenho mostra até 50 nós recentes; o cérebro mantém até 220 nós e 650 relações por entidade, com descarte por recência.
+- Escolha 1.000, 10.000 ou 50.000 ciclos e pressione Treinar. Um Web Worker simula criações procedurais em CPU sem encher a sala. Usa recompensa intrínseca de novidade geométrica contra as últimas 12 criações e penalidade de repetição de estratégias, não simula avaliações humanas. A cada 1.000 ciclos transfere um checkpoint do cérebro para a sessão; o último lote completo também é aplicado. Parar conserva o último checkpoint recebido; trabalho ainda não transferido pode ser perdido. Não retreina pesos do Ollama.
+- Criar descendente aprendido copia grafo, pesos, associações e histórico da entidade selecionada, mas inicia nova contagem de ciclos visíveis e novos objetos. Criar do zero inicia política sem treinamento, com acesso aos estímulos já presentes. Até 6 esferas convivem na mesma sala. Cada uma tem cérebro independente, cor e turno de criação; pode usar paleta de uma criação de outra esfera como estímulo. MAIS e feedback são direcionados à selecionada. Não há absorção/fusão de cérebros ou física entre agentes nesta versão.
+- O salvamento automático em disco registra o estado da sala e dos cérebros. `data/session.json` é substituído atomicamente; `data/previous.json` guarda a gravação anterior. A sessão é restaurada em pausa ao abrir. Use Salvar agora e aguarde a confirmação no painel antes de fechar. Exportar JSON gera backup portátil; Importar sessão aceita v0.2 e sessões exportadas da v0.1. O limite da requisição de save é 48 MB. Se houver erro de gravação, exporte o JSON. Não apague a pasta `data` ao atualizar.
+
+## Arquitetura
+
+- `core.js`: regras fundamentais, primitivas e geração procedural.
+- `brain.js`: grafo associativo limitado e aprendizado por reforço de recompensa contextual (regressão linear incremental por estratégia, exploração epsilon-greedy e bônus de exploração).
+- `train.js`: simulação acelerada em worker, checkpoints e progresso.
+- `app.js`: sala compartilhada, controle de entidades, renderização, feedback, persistência e cliente Ollama.
+- `server.py`: servidor loopback, endpoints de gravação e integração opcional com Ollama. Não executa código gerado.
+- `test_core.js`, `test_brain.js`, `test_save.py`: testes automatizados.
+
+## Validação da entrega
+
+`node test_core.js`, `node test_brain.js`, `python test_save.py`. Foram executados 10.000 ciclos de regressão do motor original, 10.000 ciclos de teste do cérebro e uma bateria adicional de 50.000 ciclos do cérebro (~10,1 s no ambiente de teste; não é previsão do desempenho no seu PC). Persistência e backup foram testados. O Chromium bloqueou a navegação local por política administrativa, por isso a interface completa e a integração Ollama não foram validadas de ponta a ponta. O aprendizado é computacional, limitado e não garante criatividade crescente ou inteligência geral. A aceleração é CPU, não GPU. Não houve publicação no GitHub.
+
+## Pacote completo v0.2.1
+
+Mantém o formato de sessão v2. Inclui scripts de inicialização Windows/Linux/macOS (nestes últimos, `sh iniciar.sh`), scripts de teste e testes HTTP locais. O inicializador Windows não reinicia o servidor automaticamente quando o processo termina com erro. Node.js é necessário somente para os testes JS. A versão utiliza apenas a biblioteca padrão Python e APIs nativas do navegador; nenhuma CDN é necessária. Não é um instalador EXE.
+
+Validação desta revisão: 10.000 ciclos do núcleo, 10.000 ciclos do cérebro e 50.000 ciclos do script de treinamento em contexto JS isolado (49 checkpoints intermediários e um resultado final), testes de persistência, três testes de integração HTTP local e verificação de sintaxe JS. A interface em navegador real e o modelo Ollama não foram validados nesta revisão. Para preservar aprendizados anteriores, copie a pasta `data/` da instalação antiga para a nova com o servidor encerrado.
+
+## V0.3.1 — revisão de interação, recuperação e visibilidade
+
+- Conversa independente de estímulos: diga “oi” no primeiro painel, inclusive em pausa. Respostas procedurais limitadas e identificadas; diálogo livre exige modelo Ollama local. Se o modelo estiver ocupado ou falhar, aparece o motivo e há resposta local.
+- Envie uma ideia ou um arquivo separadamente. Cada arquivo recebe comprovante individual com miniatura quando decodificado, animação de entrada, estado na fila, processamento e decisão UTILIZADO/IGNORADO. Envio não equivale a uma ordem. O experimento imediato é ativado por padrão; desligue para armazenar sem exigir uma criação. O processamento procedural de imagens usa a paleta, não reconhecimento semântico geral.
+- A esfera emite pulso visual ao terminar uma criação. O painel apresenta o resultado, origem, quantidade criada e quantidade removida. Por padrão, não há substituição deliberada de criações; objetos mais antigos saem ao atingir o limite de 180 por entidade. A galeria preserva as geometrias das 30 últimas criações (as mais antigas continuam no histórico até o limite). Desligue a preservação para permitir substituições impulsivas.
+- O grafo registra também a relação com um estímulo explicitamente ignorado. O histórico de comprovantes, conversa e atividade é salvo junto da sessão. Na restauração, pedidos interrompidos são marcados como material preservado, sem executar automaticamente.
+- A sala abre maior, com ajuste para caber no painel, e controles de pausa, zoom, orientação e criação visíveis. Parar / desbloquear limpa a fila, cancela solicitações pendentes no cliente, interrompe treinamento e libera controles. Se a memória não carregar, entra em modo de recuperação sem sobrescrever automaticamente a sessão antiga. Consultas ao servidor têm limites de espera; erros de criação são informados. Não se garante interrupção imediata do processamento interno do Ollama no servidor.
+- A sessão continua no formato v2. Feche a versão anterior, preserve `data/`, faça uma cópia de segurança e copie essa pasta para a nova instalação antes de abrir. Não use duas instâncias na mesma porta.
+
+### Validação V0.3.1
+
+Executados: 10.000 ciclos de núcleo, 10.000 ciclos de cérebro e 50.000 ciclos de treinamento (49 checkpoints intermediários), testes HTTP locais, persistência e backup. `test_ui.py` também executa teste de interface em Chromium com HTML/CSS/JS reais e endpoints simulados em memória: inicialização, conversa, decodificação e miniatura PNG, envio de ideia, decisão, MAIS, feedback, descendência, pausa, navegação e envio de salvamento. A navegação direta do Chromium está bloqueada por política do ambiente de teste; por isso não foi realizado teste visual de ponta a ponta com servidor real. O modelo Ollama real também não foi testado. Para executar o teste opcional de interface, instale Playwright Python e Chromium, e adapte o caminho do navegador em `test_ui.py` se necessário. A GPU ainda não é utilizada para aprendizado neural.
+
+## V0.4.0 — composição adaptativa e observação das criações
+
+- Nove receitas procedurais reutilizáveis: espiral, rede, simetria, ondas, torres, anéis, órgão, portal e mosaico. O cérebro escolhe receitas por estratégia, diversidade recente, desempenho anterior e aleatoriedade. As receitas são implementadas no código, não inventadas autonomamente pela entidade. Há associações textuais simples para flor, árvore, oceano e cidade. A pressão altera a quantidade e a variação espacial; não há garantia de criatividade crescente.
+- Imagens decodificadas fornecem miniatura, paleta e matriz cromática de 6 × 6. A receita mosaico usa a posição e a luminosidade das células para criar um relevo, não reconhece pessoas nem objetos. O arquivo continua podendo ser ignorado. A visão semântica depende de um modelo visual local compatível, não validado nesta revisão. Imagens de sessões antigas continuam válidas, mas precisam ser reenviadas para obter a matriz espacial.
+- O grafo associa estratégia, receita e criação. A média incremental de recompensa de cada receita recebe tanto o sinal de novidade aproximada quanto o feedback humano explícito. Os descendentes herdam estatísticas e evoluem independentemente. O worker também atualiza as receitas durante o treinamento simulado. Não há avaliação humana fictícia.
+- A sala abre com enquadramento mais amplo. Um painel de resultado identifica entidade, título, motor, estímulo e número de objetos; o botão Isolar última criação mostra a composição sem modificar o mundo. Os objetos recém-criados podem ser destacados. O intervalo mínimo automático é ajustável entre 0,5 e 10 segundos; a impulsividade continua podendo impor intervalo maior. MAIS tem sua própria fila. Comprovantes registram histórico de estados e oferecem acesso ao resultado enquanto a geometria ainda estiver na galeria. Clique nos nós do grafo para ver relações e pesos.
+- Mantido o formato de sessão v2 e o limite de seis entidades. Novas propriedades são opcionais para leitura de gravações antigas. Faça backup da pasta data antes de substituir o programa. Ainda não há física 3D real, aprendizado neural GPU, criação autônoma de código/ferramentas nem interpretação universal de arquivos.
+
+### Testes V0.4.0
+
+10.000 ciclos do núcleo, 10.000 ciclos do cérebro, 50.000 ciclos do worker (49 checkpoints intermediários) e 2.000 ciclos adicionais de receitas (todas as nove utilizadas, 392 mosaicos e 688 decisões de ignorar a entrada nesta semente). O teste verifica a correspondência espacial das cores, a aprendizagem por feedback, a herança e independência das estatísticas. Testes HTTP, persistência e backup aprovados. Chromium com endpoints simulados verificou chat, arquivo PNG, ideia, histórico e abertura do resultado pelo comprovante, isolamento da última criação, MAIS, feedback, descendência, pausa, câmera e conteúdo do salvamento. O teste de navegador com servidor real foi tentado e bloqueado por ERR_BLOCKED_BY_ADMINISTRATOR; Ollama real e Windows não foram validados. Aceleração por CPU.
