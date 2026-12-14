@@ -1,3 +1,7 @@
+# V0.4.7 — auditoria e laboratório físico reversível
+
+O relatório registra a proposta da política, sorteios, estratégia, estímulo, ação do motor, preservação escolhida pelo observador, ação final, remoções por capacidade/substituição, distribuição espacial antes/depois e semente. Dados antigos são marcados como não auditados. As posições procedurais vêm de receitas programadas, não de planejamento espacial aprendido. A gravidade em criações e esferas é independente; marque Agarrar para arrastar e arremessar com o mouse. Restaurar posições descarta somente a camada física visual. A simulação tem gravidade, limites e amortecimento, sem colisões entre corpos. Não altera a memória criativa nem ensina o CAIN; intervenções são registradas à parte no relatório. A camada física reinicia ao reabrir, e a galeria mostra a geometria original.
+
 # V0.4.6 — inicialização e memória desktop mais estáveis
 
 O carregamento aguarda a ponte WebView2 antes de iniciar o prazo da leitura da sessão. O botão Reconectar permite recuperar uma falha de comunicação, sem substituir automaticamente a memória do disco. Gravações nativas não são abandonadas por um prazo artificial de dez segundos, evitando iniciar outra gravação enquanto a anterior ainda está pendente. Após 15 segundos, a interface sinaliza que a gravação continua. A exportação permanece disponível. A execução padrão continua sem servidor HTTP. O modo HTTP opcional mantém os prazos de requisição anteriores. Nenhuma alteração no formato da memória.

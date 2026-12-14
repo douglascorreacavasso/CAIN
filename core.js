@@ -17,8 +17,8 @@ function decide(s,random=Math.random,command='auto'){
  const recent=s.archive.slice(-5).map(a=>a.mode);
  const weights=modes.map(m=>Math.max(.15,1+(s.preferences[m]||0)*.2-(recent.includes(m)?(.45+p*.35):0)));
  let pick=random()*weights.reduce((a,b)=>a+b,0),mode=modes[0];for(let i=0;i<modes.length;i++){pick-=weights[i];if(pick<=0){mode=modes[i];break;}}
- let action=random()<(.14+p*.19)?'replace':'add';
- return {source,mode,action,command,pressure:p,seed:Math.floor(random()*4294967296)};
+ let actionRoll=random(),replaceProbability=.14+p*.19,action=actionRoll<replaceProbability?'replace':'add';
+ return {source,mode,action,command,pressure:p,seed:Math.floor(random()*4294967296),policy:{initialSource:source?.name||null,sourceRoll:r,sourceProbability:.67,initialMode:mode,actionRoll,replaceProbability,proposedAction:action}};
 }
 // V0.4 — reusable composition recipes, chosen rather than hard-coded sequences.
 const RECIPES=['espiral','rede','simetria','ondas','torres','anéis','órgão','portal','mosaico'];
@@ -68,12 +68,36 @@ function validate(result){if(!result||!Array.isArray(result.objects))throw Error
  const objects=result.objects.slice(0,40).filter(o=>o&&TYPES.includes(o.kind)).map(o=>({kind:o.kind,x:clamp(num(o.x),-4.2,4.2),y:clamp(num(o.y),-4.2,4.2),z:clamp(num(o.z),-4.2,4.2),size:clamp(num(o.size,.5),.1,.85),color:/^#[0-9a-f]{6}$/i.test(o.color)?o.color:'#53e5f9',motion:clamp(num(o.motion),0,3),phase:clamp(num(o.phase),0,6.283)}));
  if(!objects.length)throw Error('Nenhum objeto válido');return {title:str(result.title,100)||'Criação sem título',objects,recipe:RECIPES.includes(result.recipe)?result.recipe:null,action:result.action==='replace'?'replace':'add',usedInput:result.usedInput===true};}
 function signature(o){return [o.kind,Math.round(o.x),Math.round(o.y),Math.round(o.z),o.color].join(':');}
+function spatial(objects){
+ const n=objects.length;if(!n)return {count:0,centerCount:0,centerFraction:0,centroid:null,bounds:null};
+ const round=v=>Math.round(v*1000)/1000,centroid={},bounds={};
+ for(const k of ['x','y','z']){const v=objects.map(o=>o[k]);centroid[k]=round(v.reduce((a,b)=>a+b,0)/n);bounds[k]=[round(Math.min(...v)),round(Math.max(...v))];}
+ const centerCount=objects.filter(o=>Math.hypot(o.x,o.y,o.z)<=2.5).length;
+ return {count:n,centerCount,centerFraction:round(centerCount/n),centroid,bounds};
+}
+// Reversible observer physics. Bodies are independent visual copies of creation coordinates.
+function physicalBody(o){return {x:o.x,y:o.y,z:o.z,r:clamp(o.size,.1,.85),vx:0,vy:0,vz:0};}
+function stepBody(b,dt,gravity){
+ dt=clamp(dt,0,.05);if(gravity)b.vy-=9.8*dt;
+ const drag=Math.exp(-1.1*dt);
+ for(const k of ['x','y','z']){
+  const v='v'+k,lo=-5+b.r,hi=5-b.r;
+  b[v]*=drag;b[k]+=b[v]*dt;
+  if(b[k]<lo){b[k]=lo;b[v]=Math.abs(b[v])*.28;}
+  if(b[k]>hi){b[k]=hi;b[v]=-Math.abs(b[v])*.28;}
+  if(Math.abs(b[v])<.025)b[v]=0;
+ }
+ if(gravity&&b.y<=-5+b.r+.015&&Math.abs(b.vy)<.16)b.vy=0;
+ return b;
+}
+function throwBody(b,v){for(const k of ['x','y','z'])b['v'+k]=clamp(Number.isFinite(v[k])?v[k]:0,-12,12);return b;}
 function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
- let before=s.objects.length;
+ let before=s.objects.length,trace=d.auditLive,prior=trace?spatial(s.objects):null;
  s.objects=(v.action==='replace'?[]:s.objects).concat(v.objects).slice(-DNA.maxObjects);s.cycle++;
  let item={cycle:s.cycle,title:v.title,mode:d.mode,engine,source:v.usedInput&&d.source?d.source.name:null,offered:(d.offered||d.source)?.name||null,recipe:v.recipe,count:v.objects.length,novelty,signatures:sig,pressure:s.pressure,action:v.action,removed:v.action==='replace'?before:Math.max(0,before+v.objects.length-DNA.maxObjects),preview:v.objects};
+ if(trace)item.audit={version:1,agentId:trace.agentId,at:trace.at,command:d.command,policy:d.policy||null,seed:d.seed,mode:d.mode,recipe:v.recipe,engine,offered:item.offered,selectedSource:d.source?.name||null,usedSource:item.source,sourceDecision:trace.sourceDecision,keepBefore:trace.keepBefore,keepAtCommit:trace.keepAtCommit,actionAfterPolicy:trace.actionAfterPolicy,motorAction:trace.motorAction,finalAction:v.action,removedByReplacement:v.action==='replace'?before:0,removedByCapacity:v.action==='replace'?0:item.removed,capacity:DNA.maxObjects,before:prior,created:spatial(v.objects),after:spatial(s.objects),worldBefore:trace.worldBefore,worldAfter:trace.worldOtherCount+s.objects.length,impulse:s.impulse,pressure:s.pressure,layoutOrigin:engine==='procedural'?'coordenadas de receita programada; nenhuma escolha aprendida de posição':'coordenadas propostas pelo modelo, limitadas pelo validador; intenção não verificada'};
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,physicalBody,stepBody,throwBody,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
