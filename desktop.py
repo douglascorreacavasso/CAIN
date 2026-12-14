@@ -1,10 +1,12 @@
-"""CAIN Lab v0.4.4: janela desktop, servidor loopback e encerramento protegido."""
+"""CAIN Lab v0.4.5: janela desktop, servidor loopback e encerramento protegido."""
 import sys
 import threading
 import time
 import json
 import urllib.request
 import server
+import native_bridge
+import traceback
 
 def verify_startup(http):
     """Validate the exact server just created and return its laboratory URL."""
@@ -18,7 +20,7 @@ def verify_startup(http):
         url=base+server.LAB_PATH
         with opener.open(url,timeout=5) as response:
             page=response.read(100000).decode('utf-8')
-        if 'id="world"' not in page or 'id="run"' not in page or 'app.js?v=044' not in page:
+        if 'id="world"' not in page or 'id="run"' not in page or 'app.js?v=045' not in page:
             raise RuntimeError('Interface do laboratório incorreta. Atualize todos os arquivos.')
         return url
     except (OSError,ValueError) as exc:
@@ -64,7 +66,7 @@ class CloseGuard:
                 self.pending = False
 
 
-def main():
+def http_main():
     import webview
     server.configure_data()
     with server.data_lease(), server.make_server() as http:
@@ -82,5 +84,57 @@ def main():
             http.shutdown()
             thread.join()
 
+def native_main():
+    import webview
+    server.configure_data()
+    with server.data_lease():
+        html=native_bridge.build_html()
+        print('CAIN',server.VERSION,'— janela nativa, sem servidor HTTP.',flush=True)
+        webview.settings['ALLOW_DOWNLOADS']=True
+        window=webview.create_window('CAIN Lab — Laboratório Criativo',html=html,js_api=native_bridge.NativeBridge(),width=1440,height=900,min_size=(960,640))
+        guard=CloseGuard(window)
+        window.events.closing+=guard.request
+        webview.start(gui='edgechromium' if sys.platform=='win32' else None,debug=False)
+
+def self_test():
+    import tempfile
+    from pathlib import Path
+    old=server.DATA
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            server.DATA=Path(tmp)
+            api=native_bridge.NativeBridge()
+            session={'version':2,'agents':[{'id':1}]}
+            assert api.request('/api/save','POST',json.dumps(session))['status']==200
+            assert api.request('/api/session')['data']['session']==session
+            assert api.request('/server.py')['status']==403
+            html=native_bridge.build_html()
+            assert 'id="world"' in html and 'CAIN_WORKER_URL' in html
+            print('Diagnóstico: interface, ponte nativa e gravação temporária OK.')
+            print('Python:',sys.version)
+            try:
+                import webview
+                print('pywebview:',webview.__file__)
+            except Exception as exc:
+                print('Falha ao importar pywebview:',exc)
+                raise
+    finally:
+        server.DATA=old
+
 if __name__ == '__main__':
-    main()
+    try:
+        if '--self-test' in sys.argv:self_test()
+        elif '--http' in sys.argv:http_main()
+        else:native_main()
+    except Exception:
+        traceback.print_exc()
+        try:
+            import pathlib,os
+            logdir=pathlib.Path(os.environ.get('LOCALAPPDATA') or pathlib.Path.home())/'CAIN_Lab'
+            logdir.mkdir(parents=True,exist_ok=True)
+            log=logdir/'startup.log'
+            log.write_text('CAIN '+server.VERSION+'\nPython '+sys.version+'\n'+traceback.format_exc(),encoding='utf-8')
+            print('Diagnóstico salvo em:',log,flush=True)
+        except Exception:
+            pass
+        sys.exit(1)

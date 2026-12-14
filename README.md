@@ -1,3 +1,7 @@
+# V0.4.5 — abertura nativa sem servidor HTTP
+
+A execução padrão (`INICIAR_WINDOWS.bat`) usa HTML/CSS/JS incorporados em uma janela WebView2 e uma ponte Python para memória e Ollama. Nenhuma porta HTTP é necessária para iniciar o laboratório. O modo HTTP anterior permanece em `python desktop.py --http` e o navegador em seu BAT separado. A memória continua no mesmo diretório. `DIAGNOSTICO_WINDOWS.bat` testa a interface e gravação temporária sem tocar na sessão real; falhas do lançador registram `startup.log` em `%LOCALAPPDATA%/CAIN_Lab`. Treino continua no worker local e arquivos permanecem no computador. A janela WebView2 ainda requer validação no Windows.
+
 # V0.4.4 — correção HTTP 404 na inicialização
 
 O lançador não usa mais a porta 8765 fixa. O sistema operacional escolhe uma porta livre no endereço local 127.0.0.1; a janela usa exatamente esse endereço e verifica a identidade exclusiva do servidor iniciado. O servidor aceita apenas a origem local da própria porta. Uma trava de sessão impede gravações concorrentes entre instâncias atualizadas. A memória continua no mesmo local. Feche versões antigas antes de atualizar e execute `INICIAR_WINDOWS.bat`.

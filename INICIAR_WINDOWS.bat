@@ -13,7 +13,7 @@ echo Preparando o aplicativo local pela primeira vez...
 call "%~dp0INSTALAR_WINDOWS.bat" /quiet
 if errorlevel 1 goto erro
 :iniciar
-echo Abrindo o laboratorio local CAIN...
+echo Abrindo CAIN v0.4.5 - modo desktop nativo...
 .venv\Scripts\python.exe desktop.py
 if errorlevel 1 goto erro
 exit /b 0
@@ -23,6 +23,6 @@ pause
 exit /b 1
 :erro
 echo Nao foi possivel iniciar CAIN. Veja o erro acima.
-echo Verifique Python, WebView2 e se outra instancia esta aberta.
+echo Execute DIAGNOSTICO_WINDOWS.bat. Consulte %%LOCALAPPDATA%%\CAIN_Lab\startup.log.
 pause
 exit /b 1
