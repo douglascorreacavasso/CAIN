@@ -702,6 +702,54 @@ function curiousWorld(s,d,baseline,records=[]){
  return {...audit,selectedLayout:best.layout,descriptor:best.descriptor,deltaBaseline:best.score-baselineMetrics.score,result:{title:'E se? '+best.layout+' · '+best.count+' objetos · G'+generation,objects:best.objects,recipe:null,action:'add',usedInput:false}};
 }
 
+
+// Causal functional bench: fixed environment, independent copies, matched controls.
+// No live physics, no generated code, no claim about real materials.
+const FUNCTION_PLANS=Object.freeze(['corrente','arvore','reforcada','flexivel']);
+const FUNCTION_GOALS=Object.freeze(['transmissao','estabilidade']);
+function functionGeometry(objects){
+ const source=validate({objects}).objects;if(source.length<2)return [];
+ const count=Math.min(12,source.length);
+ const chosen=Array.from({length:count},(_,i)=>source[Math.floor(i*source.length/count)]);
+ const center=['x','y','z'].map(k=>chosen.reduce((n,o)=>n+o[k],0)/count);
+ const extent=Math.max(1,...chosen.flatMap(o=>['x','y','z'].map((k,i)=>Math.abs(o[k]-center[i]))));
+ return chosen.map(o=>({...o,x:(o.x-center[0])*2.5/extent,y:(o.y-center[1])*2.5/extent,z:(o.z-center[2])*2.5/extent}));
+}
+function functionContext(objects,materialMode){
+ const n=Math.min(12,objects.length);return 'bench1|3D|'+(materialMode==='variado'?'variado':'uniforme')+'|'+(n<=4?'2-4':n<=8?'5-8':'9-12');
+}
+function functionTrial(objects,plan,source,target,velocity,materialMode){
+ const bodies=objects.map(o=>physicalBody(o,materialMode)),links=instantiateStructure(bodies,plan);
+ throwBody(bodies[source],velocity);
+ const entries=bodies.map(body=>({body,gravity:false,wind:0,field:0}));
+ for(let i=0;i<36;i++)stepWorld(entries,1/60,{links,collisions:false,gravityStrength:0,motors:{enabled:false}});
+ const p=objects[target],q=bodies[target];
+ return {target:[q.x-p.x,q.y-p.y,q.z-p.z],retention:geometryRetention(objects,bodies),maxError:Math.max(0,...links.map(linkError))};
+}
+function compareFunction(objects,kind,materialMode,seed){
+ if(!FUNCTION_PLANS.includes(kind))throw Error('Plano funcional inválido');
+ const original=functionGeometry(objects);if(original.length<2)return {version:1,skipped:true,reason:'São necessários dois objetos.'};
+ let source=0,target=1,distance=0;
+ for(let i=0;i<original.length;i++)for(let j=0;j<i;j++){const a=original[i],b=original[j],d=Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);if(d>distance){source=j;target=i;distance=d;}}
+ if(distance<.15)return {version:1,skipped:true,reason:'Geometria sem separação suficiente.'};
+ const plan=structurePlan(original,kind);if(!plan.length)return {version:1,skipped:true,reason:'Nenhuma conexão válida.'};
+ const a=original[source],b=original[target],axis=['x','y','z'].map(k=>(b[k]-a[k])/distance);
+ const zero={x:0,y:0,z:0},evaluations=[];
+ // Four matched conditions: connected/free, with/without intervention.
+ const quietFree=functionTrial(original,[],source,target,zero,materialMode),quietLinked=functionTrial(original,plan,source,target,zero,materialMode);
+ for(const v of [seed>>>0,(seed^0x9e3779b9)>>>0,(seed^0x85ebca6b)>>>0]){
+  const r=rng(v),speed=2.5+r()*1.5,direction=r()<.5?-1:1;
+  const velocity=Object.fromEntries(['x','y','z'].map((k,i)=>[k,axis[i]*speed*direction]));
+  const free=functionTrial(original,[],source,target,velocity,materialMode),linked=functionTrial(original,plan,source,target,velocity,materialMode);
+  const response=(x,q)=>Math.hypot(...x.target.map((u,i)=>u-q.target[i]))/(speed*.6);
+  const transmission=clamp(response(linked,quietLinked)-response(free,quietFree),-1,1);
+  const stability=clamp((linked.retention-quietLinked.retention)-(free.retention-quietFree.retention),-1,1);
+  evaluations.push({seed:v,speed,direction,free,linked,transmission,stability});
+ }
+ const summarize=k=>{const gains=evaluations.map(e=>e[k]);return {mean:gains.reduce((a,b)=>a+b,0)/gains.length,wins:gains.filter(x=>x>.025).length,consistent:gains.every(x=>x>.025)};};
+ return {version:1,context:functionContext(original,materialMode),kind,objects:original.length,source,target,distance,plan,quietFree,quietLinked,evaluations,goals:{transmissao:summarize('transmission'),estabilidade:summarize('stability')},scope:'3D, 0.6 s, sem gravidade, colisões ou campo; quatro condições em cópias independentes'};
+}
+
 function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.auditLive&&d.regionPlacement){const p=placeRegion(v.objects,roomShape(d.regionPlacement.room),d.regionPlacement.id,s.dimension);v.objects=p.objects;region={...d.regionPlacement,applied:p.applied,scale:p.scale};}let last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
  let before=s.objects.length,trace=d.auditLive,prior=trace?spatial(s.objects):null;
  const capacity=objectCapacity(s);let removedIds=[];
@@ -715,5 +763,5 @@ function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.a
  if(region&&item.audit)item.audit.regionPlacement=region;s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,ensureObjectIds,restoreObjects,reuseWorld,curiousWorld,curiosityMemory,CURIOSITY_MEMORY_LIMIT,CURIOSITY_BUDGET,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,REPLAY_MAX_FRAMES,REPLAY_MAX_OBJECTS,REPLAY_FRAME_OBJECTS,replayFrame,validateReplay,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,ensureObjectIds,restoreObjects,reuseWorld,FUNCTION_PLANS,FUNCTION_GOALS,functionContext,compareFunction,curiousWorld,curiosityMemory,CURIOSITY_MEMORY_LIMIT,CURIOSITY_BUDGET,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,REPLAY_MAX_FRAMES,REPLAY_MAX_OBJECTS,REPLAY_FRAME_OBJECTS,replayFrame,validateReplay,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
