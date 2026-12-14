@@ -5,4 +5,4 @@ node test_core.js
 node test_brain.js
 node test_recipes.js
 node test_worker.js
-python3 -m unittest test_integration.py
+python3 -m unittest test_integration.py test_desktop.py

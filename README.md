@@ -1,3 +1,15 @@
+# CAIN Lab v0.4.1 — aplicativo local
+
+**Windows:** execute `INSTALAR_WINDOWS.bat` uma vez (Python 3.10+ e WebView2; internet somente para baixar dependências). Depois execute `INICIAR_WINDOWS.bat`: abre uma janela própria, sem navegador externo. O modo antigo é opcional em `INICIAR_NAVEGADOR_WINDOWS.bat`.
+
+Linux/macOS: crie `.venv`, instale `requirements-desktop.txt` e use `./iniciar.sh`; o backend gráfico nativo pode exigir dependências do sistema. Execução desktop nestes sistemas ainda não validada.
+
+Memória: `%LOCALAPPDATA%/CAIN_Lab/data` no Windows; `~/Library/Application Support/CAIN_Lab/data` no macOS; `$XDG_DATA_HOME/CAIN_Lab/data` (padrão `~/.local/share`) no Linux. Pode definir `CAIN_DATA_DIR`. Na primeira execução, `data/session.json` e `data/previous.json` antigos são copiados se o destino estiver vazio. Coloque a pasta antiga `data` junto do programa antes da primeira abertura; nunca substitua uma memória existente sem backup. Fechar a janela pausa a exploração e tenta confirmar o salvamento; se não conseguir, pede confirmação. Apenas código no GitHub; sessões não devem ser publicadas. `index.html` é vitrine e `lab.html` é a interface local.
+
+O aprendizado acelerado continua em CPU. Ollama é opcional. Não é um executável empacotado: usa Python e WebView2 localmente.
+
+---
+
 # CAIN Lab v0.2 — laboratório de criatividade artificial
 
 Experimento local inspirado na ideia de uma entidade criativa dentro de uma sala virtual. Não é uma reprodução oficial do personagem e não demonstra consciência artificial.

@@ -87,3 +87,12 @@ $('restore').onclick=async()=>{if(!confirm('Restaurar a gravação anterior? Exp
 $('restorefile').onchange=async e=>{let f=e.target.files[0];if(!f)return;if(!confirm('Substituir a sala pela sessão importada?')){e.target.value='';return;}stop();try{let d=JSON.parse(await f.text());if(!d.version&&d.objects)d={version:2,agents:[{id:1,name:'CAIN 01',color:colors[0],parent:null,state:d}],selected:1,serial:1,dimension:d.dimension};load(d);blockedSave=false;markSave();}catch(err){$('savestatus').textContent='Importação recusada: '+err.message;}e.target.value='';};
 $('reset').onclick=()=>{if(!confirm('Reiniciar todas as entidades? Exporte a sessão para preservá-la.'))return;stop();epoch++;liveResult=null;s=C.state();agents=[{id:1,name:'CAIN 01',color:colors[0],parent:null,state:s}];serial=selected=1;setDimension(3);agentsUI();$('log').replaceChildren();recentEvents=[];receipts=[];receiptSerial=0;renderReceipts();chatHistory=[];chatRender();showGallery();markSave();};
 $('export').onclick=()=>{let blob=new Blob([JSON.stringify(snapshot(),null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cain-sessao-v2.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};ui();boot();
+
+// Desktop: para a exploração antes de confirmar a última gravação.
+window.cainCloseState=()=>{
+ if(!ready)return 'loading';
+ if(active||busy||training||chatBusy||queued)stop();
+ if(blockedSave&&dirty)return 'blocked';
+ if(dirty||saving){if(!saving)persist();reason='Encerrando: aguardando gravação local…';ui();return 'pending';}
+ return 'saved';
+};

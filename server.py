@@ -1,5 +1,5 @@
 """CAIN local launcher and optional Ollama bridge. Python standard library only."""
-import json, pathlib, os, shutil, urllib.request, urllib.error, re, webbrowser, threading
+import json, pathlib, os, shutil, urllib.request, urllib.error, re, webbrowser, threading, sys
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 ROOT=pathlib.Path(__file__).resolve().parent
 BASE='http://127.0.0.1:11434'
@@ -8,15 +8,48 @@ DATA=ROOT/'data'
 SAVE_LOCK=threading.Lock()
 MAX_SAVE=48*1024*1024
 
+def configure_data(target=None, legacy=None):
+    """Memória fora do código; migração inicial sem substituir dados existentes."""
+    global DATA
+    if target is None:
+        if os.environ.get('CAIN_DATA_DIR'):
+            target = pathlib.Path(os.environ['CAIN_DATA_DIR'])
+        elif sys.platform == 'win32':
+            target = pathlib.Path(os.environ.get('LOCALAPPDATA') or pathlib.Path.home()) / 'CAIN_Lab' / 'data'
+        elif sys.platform == 'darwin':
+            target = pathlib.Path.home() / 'Library' / 'Application Support' / 'CAIN_Lab' / 'data'
+        else:
+            target = pathlib.Path(os.environ.get('XDG_DATA_HOME') or pathlib.Path.home()/'.local/share') / 'CAIN_Lab' / 'data'
+    DATA = pathlib.Path(target).expanduser().resolve()
+    legacy = pathlib.Path(legacy or ROOT/'data').resolve()
+    DATA.mkdir(parents=True, exist_ok=True)
+    if not any((DATA/n).exists() for n in ('session.json','previous.json')) and legacy != DATA:
+        for name in ('previous.json','session.json'):
+            src = legacy/name
+            if src.is_file():
+                temp = DATA/(name+'.migration.tmp')
+                shutil.copyfile(src,temp)
+                os.replace(temp,DATA/name)
+    print('Memória CAIN:', DATA, flush=True)
+    return DATA
+
+
 def save_session(d):
     if not isinstance(d,dict) or d.get('version')!=2 or not isinstance(d.get('agents'),list) or not 1<=len(d['agents'])<=6: raise ValueError('Sessão inválida')
     with SAVE_LOCK:
-        DATA.mkdir(exist_ok=True)
+        DATA.mkdir(parents=True,exist_ok=True)
         current=DATA/'session.json'; previous=DATA/'previous.json'; temp=DATA/'session.tmp'
         with temp.open('w',encoding='utf-8') as f:
             json.dump(d,f,ensure_ascii=False,allow_nan=False);f.flush();os.fsync(f.fileno())
         if current.exists():
-            backup=DATA/'previous.tmp';shutil.copyfile(current,backup);os.replace(backup,previous)
+            # Nunca substitua uma cópia boa por um arquivo atual corrompido.
+            try:
+                old=json.loads(current.read_text(encoding='utf-8'))
+                valid=isinstance(old,dict) and old.get('version')==2 and isinstance(old.get('agents'),list) and 1<=len(old['agents'])<=6
+            except (OSError, ValueError):
+                valid=False
+            if valid:
+                backup=DATA/'previous.tmp';shutil.copyfile(current,backup);os.replace(backup,previous)
         os.replace(temp,current)
 
 def read_session(previous=False):
@@ -41,7 +74,7 @@ class Handler(SimpleHTTPRequestHandler):
         host=self.headers.get('Host',''); origin=self.headers.get('Origin','')
         return host in ('127.0.0.1:8765','localhost:8765') and (not origin or origin in ('http://127.0.0.1:8765','http://localhost:8765'))
     def end_headers(self):
-        if self.path.split('?')[0] in ('/','/index.html','/app.js','/core.js','/brain.js','/train.js','/style.css'): self.send_header('Cache-Control','no-store')
+        if self.path.split('?')[0] in ('/','/index.html','/lab.html','/app.js','/core.js','/brain.js','/train.js','/style.css'): self.send_header('Cache-Control','no-store')
         super().end_headers()
     def do_GET(self):
         if not self.local(): return self.out({'error':'Origem inválida'},403)
@@ -51,7 +84,9 @@ class Handler(SimpleHTTPRequestHandler):
         elif self.path in ('/api/session','/api/previous'):
             try:self.out({'session':read_session(self.path=='/api/previous')})
             except Exception as e:self.out({'error':str(e)[:180]},500)
-        elif self.path.split('?')[0] in ('/','/index.html','/app.js','/core.js','/brain.js','/train.js','/style.css'): super().do_GET()
+        elif self.path.split('?')[0] in ('/','/index.html','/lab.html','/app.js','/core.js','/brain.js','/train.js','/style.css'):
+            if self.path.split('?')[0] in ('/','/index.html'):self.path='/lab.html'
+            super().do_GET()
         else:self.out({'error':'Não encontrado'},404)
     def do_POST(self):
         if not self.local() or self.path not in ('/api/create','/api/save','/api/chat') or self.headers.get_content_type()!='application/json':return self.out({'error':'Requisição recusada'},403)
@@ -90,6 +125,7 @@ class Handler(SimpleHTTPRequestHandler):
             except (BrokenPipeError,ConnectionResetError):pass
 if __name__=='__main__':
     server=ThreadingHTTPServer(('127.0.0.1',8765),Handler)
+    configure_data()
     print('CAIN: http://127.0.0.1:8765 — Ctrl+C encerra o servidor.')
     threading.Timer(.4,lambda:webbrowser.open('http://127.0.0.1:8765')).start()
     try:server.serve_forever()

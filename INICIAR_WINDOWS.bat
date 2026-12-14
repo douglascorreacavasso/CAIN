@@ -1,16 +1,20 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-where py >nul 2>nul
-if not errorlevel 1 (
-  py -3 server.py
-  goto end
+if not exist .venv\Scripts\pythonw.exe (
+  echo Primeira execucao: execute INSTALAR_WINDOWS.bat.
+  pause
+  exit /b 1
 )
-where python >nul 2>nul
-if not errorlevel 1 (
-  python server.py
-  goto end
+.venv\Scripts\python.exe -c "import webview" >nul 2>nul
+if errorlevel 1 (
+  echo Dependencias ausentes. Execute INSTALAR_WINDOWS.bat.
+  pause
+  exit /b 1
 )
-echo Python 3 nao encontrado. Instale Python 3.10 ou superior e tente novamente.
-:end
-pause
+.venv\Scripts\python.exe desktop.py
+if errorlevel 1 (
+  echo Falha ao abrir CAIN. Verifique se WebView2 esta instalado e a porta 8765 livre.
+  pause
+  exit /b 1
+)

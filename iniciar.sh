@@ -1,8 +1,8 @@
 #!/usr/bin/env sh
 set -eu
 cd "$(dirname "$0")"
-if ! command -v python3 >/dev/null 2>&1; then
-  echo 'Python 3.10 ou superior necessario.' >&2
+if [ ! -x .venv/bin/python ]; then
+  echo 'Instale com: python3 -m venv .venv && .venv/bin/python -m pip install -r requirements-desktop.txt' >&2
   exit 1
 fi
-exec python3 server.py
+exec .venv/bin/python desktop.py

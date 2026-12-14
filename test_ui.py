@@ -2,7 +2,7 @@
 import pathlib, re, base64, json, struct, zlib
 from playwright.sync_api import sync_playwright
 ROOT=pathlib.Path(__file__).parent
-html=(ROOT/'index.html').read_text()
+html=(ROOT/'lab.html').read_text()
 html=re.sub(r'<link rel="stylesheet" href="style.css[^" ]*">',lambda _: '<style>'+(ROOT/'style.css').read_text()+'</style>',html)
 html=re.sub(r'<script src="([^"?]+)(?:\?[^" ]+)?"></script>',lambda m:'<script>'+ (ROOT/m[1]).read_text()+'</script>',html)
 fixture='''<script>window.saved=null;window.fetch=async (path, options={})=>{let result=path==='/api/models'?{models:[]}:path==='/api/save'?(window.saved=JSON.parse(options.body),{saved:true}):{session:null};return new Response(JSON.stringify(result),{status:200});};</script>'''
@@ -31,5 +31,5 @@ with sync_playwright() as p:
     page.wait_for_function('document.querySelector("#save").disabled===false');page.click('#save');page.wait_for_function('window.saved && window.saved.agents.length===2');assert page.evaluate('window.saved.receipts.length')==2;assert page.evaluate('window.saved.agents[0].state.inputs.find(a=>a.name==="foto.png").cells.length')==36;assert page.evaluate('window.saved.agents[0].state.brain.recipeStats!==undefined');assert page.evaluate('window.saved.receipts.every(r=>r.history.length>=2&&r.result)')
     assert not errors,errors
     print('UI: chat, foto, ideia, decisões, MAIS, feedback, descendente, pausa, câmera, gravação fixture — OK')
-    page.select_option('#agent','1');page.evaluate('window.scrollTo(0,0)');page.wait_for_timeout(200);page.screenshot(path='/mnt/data/CAIN_Lab_v040_interface.png',full_page=False)
+    page.select_option('#agent','1');page.evaluate('window.scrollTo(0,0)');page.wait_for_timeout(200);page.screenshot(path=str(ROOT/'test-ui.png'),full_page=False)
     browser.close()
