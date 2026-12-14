@@ -1,4 +1,4 @@
-"""CAIN Lab v0.6.3: janela desktop, servidor loopback e encerramento protegido."""
+"""CAIN Lab v0.6.4: janela desktop, servidor loopback e encerramento protegido."""
 import sys
 import threading
 import time
@@ -20,7 +20,7 @@ def verify_startup(http):
         url=base+server.LAB_PATH
         with opener.open(url,timeout=5) as response:
             page=response.read(100000).decode('utf-8')
-        if 'id="world"' not in page or 'id="run"' not in page or 'app.js?v=063' not in page:
+        if 'id="world"' not in page or 'id="run"' not in page or 'app.js?v=064' not in page:
             raise RuntimeError('Interface do laboratório incorreta. Atualize todos os arquivos.')
         return url
     except (OSError,ValueError) as exc:

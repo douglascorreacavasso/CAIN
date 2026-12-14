@@ -178,7 +178,7 @@ function fieldAcceleration(b,strength){
 // Editable convex parallelepiped. Its six planes are used by the physical solver.
 const GRAVITY_MODES=Object.freeze(['vertical','lateral','profundidade','radial','orbital','alternada','zero']);
 // Capacity grows with available volume, bounded for interactive rendering.
-function roomCapacity(r,dimension=3){return Math.round(clamp(180*(r.x*r.y*(dimension===2?5:r.z))/125,180,720));}
+function roomCapacity(r,dimension=3){const ratio=r.corners&&dimension===3?roomHull(r.corners).volume/1000:r.x*r.y*(dimension===2?5:r.z)/125;return Math.round(clamp(180*ratio,180,720));}
 function objectCapacity(s){return Math.round(clamp(num(s.objectCapacity,180),180,720));}
 function regionCells(r,dimension){
  const cells=[];for(const x of [-1,0,1])for(const y of [-1,0,1])for(const z of dimension===2?[0]:[-1,0,1]){
@@ -207,21 +207,66 @@ function placeRegion(objects,room,id,dimension){
  if(placed.some(o=>planes.some(([x,y,z,d])=>x*o.x+y*o.y+z*o.z+o.size>d+1e-8)))return {objects,applied:false,scale:1};
  return {objects:placed,applied:true,scale};
 }
-function roomShape(v={}){
- return {x:clamp(num(v.x,5),3,12),y:clamp(num(v.y,5),3,12),z:clamp(num(v.z,5),3,12),sy:clamp(num(v.sy),-.6,.6),sz:clamp(num(v.sz),-.6,.6)};
+const ROOM_SIGNS=[[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+const hullCache=new WeakMap();
+const dot3=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],sub3=(a,b)=>a.map((x,i)=>x-b[i]),cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+// Convex hull of eight independent vertices: enumerate supporting planes, merge coplanar faces.
+function roomHull(points){
+ if(hullCache.has(points))return hullCache.get(points);
+ if(!Array.isArray(points)||points.length!==8||points.some(p=>!Array.isArray(p)||p.length!==3||p.some(x=>!Number.isFinite(x)||Math.abs(x)>29)))return null;
+ const planes=[],faces=[],used=new Set(),eps=1e-6;
+ for(let i=0;i<8;i++)for(let j=i+1;j<8;j++)for(let k=j+1;k<8;k++){
+  let n=cross3(sub3(points[j],points[i]),sub3(points[k],points[i])),length=Math.hypot(...n);if(length<eps)continue;n=n.map(x=>x/length);
+  let d=dot3(n,points[i]),dist=points.map(p=>dot3(n,p)-d);
+  if(dist.some(x=>x>eps)&&dist.some(x=>x< -eps))continue;
+  if(dist.some(x=>x>eps)){n=n.map(x=>-x);d=-d;}
+  if(planes.some(p=>Math.abs(p[3]-d)<eps&&dot3(p,n)>1-eps))continue;
+  const ids=points.map((p,i)=>i).filter(i=>Math.abs(dot3(n,points[i])-d)<eps);
+  const center=[0,1,2].map(k=>ids.reduce((a,i)=>a+points[i][k],0)/ids.length);
+  let u=sub3(points[ids[0]],center);const ul=Math.hypot(...u);if(ul<eps)continue;u=u.map(x=>x/ul);const v=cross3(n,u);
+  ids.sort((a,b)=>{const x=sub3(points[a],center),y=sub3(points[b],center);return Math.atan2(dot3(x,v),dot3(x,u))-Math.atan2(dot3(y,v),dot3(y,u));});
+  planes.push([...n,d]);faces.push({ids,normal:n});ids.forEach(i=>used.add(i));
+ }
+ // Require every corner to remain an actual extreme point, and the origin to retain safe clearance.
+ if(used.size!==8||planes.length<4||planes.some(p=>p[3]<1.25))return null;
+ for(let i=0;i<8;i++){
+  const ns=planes.filter(p=>Math.abs(dot3(p,points[i])-p[3])<eps);let independent=false;
+  for(let a=0;a<ns.length;a++)for(let b=a+1;b<ns.length;b++)for(let c=b+1;c<ns.length;c++)if(Math.abs(dot3(ns[a],cross3(ns[b],ns[c])))>1e-4)independent=true;
+  if(!independent)return null;
+ }
+ let volume=0;const edgeSet=new Set();
+ for(const f of faces){for(let j=1;j<f.ids.length-1;j++)volume+=dot3(points[f.ids[0]],cross3(points[f.ids[j]],points[f.ids[j+1]]))/6;
+  for(let j=0;j<f.ids.length;j++){const a=f.ids[j],b=f.ids[(j+1)%f.ids.length];edgeSet.add([Math.min(a,b),Math.max(a,b)].join(','));}}
+ if(!Number.isFinite(volume)||volume<100)return null;
+ const result={planes,faces,edges:[...edgeSet].map(x=>x.split(',').map(Number)),volume};hullCache.set(points,result);return result;
 }
-function defaultRoom(r){return r.x===5&&r.y===5&&r.z===5&&!r.sy&&!r.sz;}
-function roomPoint(r,x,y,z){return [x+r.sy*y+r.sz*z,y,z];}
+function roomShape(v={}){
+ const r={x:clamp(num(v.x,5),3,12),y:clamp(num(v.y,5),3,12),z:clamp(num(v.z,5),3,12),sy:clamp(num(v.sy),-.6,.6),sz:clamp(num(v.sz),-.6,.6)};
+ if(Array.isArray(v.corners)&&roomHull(v.corners))r.corners=v.corners.map(p=>p.slice());return r;
+}
+function defaultRoom(r){return !r.corners&&r.x===5&&r.y===5&&r.z===5&&!r.sy&&!r.sz;}
+function roomVertices(r){return r.corners||ROOM_SIGNS.map(([x,y,z])=>[x*r.x+r.sy*y*r.y+r.sz*z*r.z,y*r.y,z*r.z]);}
+function editRoomCorner(r,index,delta){
+ if(!Number.isInteger(index)||index<0||index>7||!Array.isArray(delta)||delta.length!==3||delta.some(x=>!Number.isFinite(x)))return r;
+ const points=roomVertices(r).map(p=>p.slice());points[index]=points[index].map((v,k)=>clamp(v+delta[k],-29,29));
+ return roomHull(points)?{...r,corners:points}:r;
+}
+function roomPoint(r,x,y,z){
+ if(!r.corners)return [x+r.sy*y+r.sz*z,y,z];
+ const q=[clamp(x/r.x,-1,1),clamp(y/r.y,-1,1),clamp(z/r.z,-1,1)],p=[0,0,0];
+ ROOM_SIGNS.forEach((sign,i)=>{const w=sign.reduce((a,v,k)=>a*(1+v*q[k])/2,1);for(let k=0;k<3;k++)p[k]+=w*r.corners[i][k];});return p;
+}
 function roomPlanes(r){
+ if(r.corners)return roomHull(r.corners).planes;
  const n=Math.hypot(1,r.sy,r.sz);return [[1/n,-r.sy/n,-r.sz/n,r.x/n],[-1/n,r.sy/n,r.sz/n,r.x/n],[0,1,0,r.y],[0,-1,0,r.y],[0,0,1,r.z],[0,0,-1,r.z]];
 }
 function constrainRoom(b,r,reflect=true){
  const planes=roomPlanes(r),radius=clamp(num(b.r,.1),.1,.85);
- for(let j=0;j<5;j++)for(const [x,y,z,d] of planes){
+ for(let j=0;j<(r.corners?32:5);j++){let corrected=false;for(const [x,y,z,d] of planes){
   const excess=x*b.x+y*b.y+z*b.z-d+radius;if(excess<=0)continue;
-  b.x-=x*excess;b.y-=y*excess;b.z-=z*excess;
+  corrected=true;b.x-=x*excess;b.y-=y*excess;b.z-=z*excess;
   if(reflect){const dot=x*num(b.vx)+y*num(b.vy)+z*num(b.vz);if(dot>0){const k=(1+materialProperties(b).wall)*dot;b.vx-=k*x;b.vy-=k*y;b.vz-=k*z;}}
- }
+ }if(!corrected)break;}
  return b;
 }
 function gravityVector(b,strength,mode='vertical',time=0){
@@ -234,9 +279,17 @@ function gravityVector(b,strength,mode='vertical',time=0){
  if(mode==='alternada')return {x:0,y:-g*Math.cos(time*2*Math.PI*.5),z:0};
  return {x:0,y:-g,z:0};
 }
+function sanitizeZones(zones){
+ const result={};for(const {id} of regionCells(roomShape(),3)){const z=zones?.[id];if(z&&GRAVITY_MODES.includes(z.mode)&&Number.isFinite(z.strength))result[id]={mode:z.mode,strength:clamp(z.strength,-20,20)};}return result;
+}
+function regionalGravity(b,settings){
+ let mode=settings.gravityMode,strength=settings.gravityStrength;
+ if(settings.zoneCells?.length){let nearest=null,d=Infinity;for(const c of settings.zoneCells){const q=(b.x-c.point[0])**2+(b.y-c.point[1])**2+(b.z-c.point[2])**2;if(q<d){d=q;nearest=c;}}const z=settings.zones?.[nearest?.id];if(z){mode=z.mode;strength=z.strength;}}
+ return gravityVector(b,strength,mode,settings.time);
+}
 function stepBody(b,dt,gravity,wind=0,options={}){
  dt=clamp(dt,0,.05);if(!dt)return b;
- const g=gravity?gravityVector(b,options.gravityStrength,options.gravityMode,options.time):{x:0,y:0,z:0};
+ const g=gravity?regionalGravity(b,options):{x:0,y:0,z:0};
  const a=fieldAcceleration(b,options.field);
  const material=materialProperties(b);a.x+=clamp(num(wind),-5,5)*material.wind+g.x;a.y+=g.y;a.z+=g.z;
  const drag=Math.exp(-material.drag*dt);
@@ -426,9 +479,10 @@ function stepWorld(entries,dt,options={}){
  const elapsed=clamp(num(dt),0,.2);if(!elapsed)return 0;
  const steps=Math.max(1,Math.ceil(elapsed/(1/60))),h=elapsed/steps;
  let contacts=0;
+ const zoneCells=options.zones&&Object.keys(options.zones).length?regionCells(options.room||roomShape(),options.dimension):null;
  const present=new Set(entries.map(e=>e.body)),links=Array.isArray(options.links)?options.links.slice(0,MAX_LINKS).filter(l=>l&&present.has(l.a)&&present.has(l.b)):[];
  for(let i=0;i<steps;i++){
-  for(const e of entries)if(e.body!==options.held)stepBody(e.body,h,e.gravity,e.wind||0,{gravityStrength:options.gravityStrength,gravityMode:options.gravityMode,time:num(options.time)+i*h,room:options.room,field:e.field||0});
+  for(const e of entries)if(e.body!==options.held)stepBody(e.body,h,e.gravity,e.wind||0,{gravityStrength:options.gravityStrength,gravityMode:options.gravityMode,time:num(options.time)+i*h,room:options.room,zones:options.zones,zoneCells,field:e.field||0});
   if(options.collisions)contacts+=collideBodies(entries.map(e=>e.body),options.held,options.room);
   advanceMotors(links,h,options.motors);
   for(let j=0;j<4&&links.length;j++)solveLinks(links,options.held,options.room);
@@ -540,5 +594,5 @@ function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.a
  if(region&&item.audit)item.audit.regionPlacement=region;s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomPoint,roomPlanes,constrainRoom,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
