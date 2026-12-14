@@ -13,6 +13,7 @@ node test_perception.js || exit /b 1
 node test_world_physics.js || exit /b 1
 node test_forces.js || exit /b 1
 node test_tools.js || exit /b 1
+node test_combinations.js || exit /b 1
 where py >nul 2>nul
 if not errorlevel 1 (
   py -3 -m unittest test_integration.py test_desktop.py test_native.py

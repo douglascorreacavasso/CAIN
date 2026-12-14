@@ -12,4 +12,5 @@ node test_perception.js
 node test_world_physics.js
 node test_forces.js
 node test_tools.js
+node test_combinations.js
 python3 -m unittest test_integration.py test_desktop.py test_native.py

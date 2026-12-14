@@ -172,6 +172,19 @@ function toolImpulse(b,action){
  }
  return b;
 }
+// Composite tools are declarative pairs, never executable code.
+const COMBINATIONS=Object.freeze(TOOLS.slice(1).flatMap((a,i)=>TOOLS.slice(i+2).map(b=>Object.freeze([a,b]))));
+function combinationId(parts){return parts.join(' + ');}
+function validCombination(parts){return Array.isArray(parts)&&parts.length===2&&COMBINATIONS.some(p=>p[0]===parts[0]&&p[1]===parts[1]);}
+function compositeImpulse(b,parts){
+ if(!validCombination(parts))throw Error('Combinação inválida');
+ const v={x:0,y:0,z:0};
+ for(const action of parts){
+  const copy={...b,vx:0,vy:0,vz:0};toolImpulse(copy,action);
+  for(const k of ['x','y','z'])v[k]+=copy['v'+k];
+ }
+ return throwBody(b,v);
+}
 function geometryRetention(before,after){
  let total=0,pairs=0;
  for(let i=0;i<before.length;i++)for(let j=0;j<i;j++){
@@ -182,9 +195,9 @@ function geometryRetention(before,after){
  return pairs?1-total/pairs:1;
 }
 function trialTool(objects,action,obs={}){
- if(!TOOLS.includes(action))throw Error('Ferramenta inválida');
+ if(!TOOLS.includes(action)&&!validCombination(action))throw Error('Ferramenta inválida');
  const original=validate({objects}).objects,bodies=original.map(physicalBody);
- for(const b of bodies)toolImpulse(b,action);
+ for(const b of bodies)Array.isArray(action)?compositeImpulse(b,action):toolImpulse(b,action);
  const entries=bodies.map(body=>({body,gravity:!!obs.gravityObjects,wind:num(obs.windX),field:num(obs.fieldStrength)}));
  let contacts=0;
  for(let i=0;i<45;i++)contacts+=stepWorld(entries,1/60,{collisions:!!obs.collisions,gravityStrength:num(obs.gravityStrength,9.8)});
@@ -195,6 +208,14 @@ function compareTool(objects,action,obs){
  const baseline=trialTool(objects,'observar',obs),candidate=action==='observar'?{...baseline}:trialTool(objects,action,obs);
  return {objective:'preservação de distâncias relativas',baseline,candidate,reward:Math.round((candidate.retention-baseline.retention)*10000)/10000};
 }
+function compareCombination(objects,parts,obs){
+ if(!validCombination(parts))throw Error('Combinação inválida');
+ const baseline=trialTool(objects,'observar',obs),components=parts.map(p=>trialTool(objects,p,obs)),candidate=trialTool(objects,parts,obs);
+ const round=x=>Math.round(x*10000)/10000;
+ const reward=round(candidate.retention-baseline.retention);
+ const improvement=round(candidate.retention-Math.max(baseline.retention,...components.map(c=>c.retention)));
+ return {objective:'preservação de distâncias relativas',baseline,components,candidate,reward,improvement,better:improvement>.005};
+}
 function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
  let before=s.objects.length,trace=d.auditLive,prior=trace?spatial(s.objects):null;
  s.objects=(v.action==='replace'?[]:s.objects).concat(v.objects).slice(-DNA.maxObjects);s.cycle++;
@@ -203,5 +224,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,geometryRetention,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,geometryRetention,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
