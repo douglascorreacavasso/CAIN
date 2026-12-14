@@ -2,7 +2,7 @@
 (function(root){'use strict';
 const C=typeof module!=='undefined'?require('./core.js'):root.Cain;
 const modes=['constellation','orbit','architecture','swarm','fracture','garden','rhythm','sculpture'];
-const dim=9, maxNodes=220,maxEdges=650;
+const dim=9, maxNodes=3000,maxEdges=14000;
 const clip=(x,a,b)=>Math.max(a,Math.min(b,x));
 function brain(s){return s.brain||(s.brain={nodes:{},edges:{},weights:Object.fromEntries(modes.map(m=>[m,Array(dim).fill(0)])),counts:Object.fromEntries(modes.map(m=>[m,0])),updates:0,feedback:0,simulated:0,experience:0,last:null});}
 function node(b,id,label,type){let n=b.nodes[id];if(!n)n=b.nodes[id]={id,label:String(label).slice(0,100),type,visits:0,t:0};n.visits++;n.t=b.experience;return id;}
@@ -15,14 +15,14 @@ function trim(b){
  let ids=Object.keys(b.nodes);
  if(ids.length>maxNodes){
   ids.sort((a,c)=>rank(b.nodes[a])-rank(b.nodes[c])||b.nodes[a].t-b.nodes[c].t);
-  for(const id of ids.slice(0,ids.length-maxNodes))delete b.nodes[id];
+  const removed=ids.slice(0,ids.length-maxNodes);b.prunedNodes=(b.prunedNodes||0)+removed.length;for(const id of removed)delete b.nodes[id];
  }
- for(const [id,e] of Object.entries(b.edges))if(!b.nodes[e.a]||!b.nodes[e.b])delete b.edges[id];
+ for(const [id,e] of Object.entries(b.edges))if(!b.nodes[e.a]||!b.nodes[e.b]){delete b.edges[id];b.prunedEdges=(b.prunedEdges||0)+1;}
  let es=Object.keys(b.edges);
  if(es.length>maxEdges){
   const priority=e=>pinned.has(e.a)||pinned.has(e.b)?3:durable.has(b.nodes[e.a].type)&&durable.has(b.nodes[e.b].type)?2:1;
   es.sort((a,c)=>priority(b.edges[a])-priority(b.edges[c])||b.edges[a].t-b.edges[c].t);
-  for(const id of es.slice(0,es.length-maxEdges))delete b.edges[id];
+  const removed=es.slice(0,es.length-maxEdges);b.prunedEdges=(b.prunedEdges||0)+removed.length;for(const id of removed)delete b.edges[id];
  }
 }
 // Ignore color when measuring structural novelty; compare recent geometry with
@@ -306,8 +306,8 @@ function learnMotorGenome(s,d,trial,seed){
  const p=node(b,'motor-genome:'+d.id,d.id,'strategy'),e=node(b,'motor-context:'+d.context,d.context,'input');edge(b,e,p,'resultado motorizado',gain);trim(b);return true;
 }
 function recipeLearn(b,k,reward){if(!C.RECIPES.includes(k))return;const stats=b.recipeStats||(b.recipeStats={});const a=stats[k]||(stats[k]={n:0,mean:0});a.n++;a.mean=clip(a.mean+(reward-a.mean)*.08,-1,1);}
-function commit(s,result,d,engine,simulation=false){let history=s.archive.slice(-12),item=C.commit(s,result,d,engine),b=brain(s);item.novelty=structuralNovelty(item.signatures,history);if(!simulation)delete b.pinnedLive;b.experience++;if(simulation)b.simulated++;let m=node(b,'mode:'+d.mode,d.mode,'strategy'), c=node(b,'creation:'+b.experience,item.title,'creation');edge(b,m,c,'gerou');if(d.offered||d.source){let a=d.offered||d.source,i=node(b,sourceId(a),a.name,'input');edge(b,i,c,item.source?'utilizado':'ignorado');if(item.source)edge(b,i,m,'inspirou');}for(let k of new Set(result.objects.map(o=>o.kind))){let n=node(b,'shape:'+k,k,'shape');edge(b,m,n,'combinou');edge(b,c,n,'contém');}let x=d.features||features(s,d);b.counts[d.mode]++;let reward=(item.novelty-.5)*.8-.15*(s.archive.slice(-5,-1).filter(a=>a.mode===d.mode).length/4);learn(b,d.mode,x,reward,.035);if(item.recipe){const rec=node(b,'recipe:'+item.recipe,item.recipe,'recipe');edge(b,m,rec,'escolheu');edge(b,rec,c,'compôs');recipeLearn(b,item.recipe,reward);}b.last={recipe:item.recipe,mode:d.mode,x,creation:c,source:item.source&&d.source?sourceId(d.source):null};trim(b);return item;}
-function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
+function commit(s,result,d,engine,simulation=false){let history=s.archive.slice(-12),item=C.commit(s,result,d,engine),b=brain(s);item.novelty=structuralNovelty(item.signatures,history);if(!simulation)delete b.pinnedLive;b.experience++;if(simulation)b.simulated++;let m=node(b,'mode:'+d.mode,d.mode,'strategy'), c=node(b,simulation?'simulation:'+d.mode+':'+(item.recipe||'outra'):'creation:'+b.experience,simulation?'Treino · '+d.mode+' · '+(item.recipe||'outra'):item.title,simulation?'strategy':'creation');edge(b,m,c,'gerou');if(d.offered||d.source){let a=d.offered||d.source,i=node(b,sourceId(a),a.name,'input');edge(b,i,c,item.source?'utilizado':'ignorado');if(item.source)edge(b,i,m,'inspirou');}for(let k of new Set(result.objects.map(o=>o.kind))){let n=node(b,'shape:'+k,k,'shape');edge(b,m,n,'combinou');edge(b,c,n,'contém');}let x=d.features||features(s,d);b.counts[d.mode]++;let reward=(item.novelty-.5)*.8-.15*(s.archive.slice(-5,-1).filter(a=>a.mode===d.mode).length/4);learn(b,d.mode,x,reward,.035);if(item.recipe){const rec=node(b,'recipe:'+item.recipe,item.recipe,'recipe');edge(b,m,rec,'escolheu');edge(b,rec,c,'compôs');recipeLearn(b,item.recipe,reward);}b.last={recipe:item.recipe,mode:d.mode,x,creation:c,source:item.source&&d.source?sourceId(d.source):null};trim(b);return item;}
+function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');const event=node(b,'feedback-event:'+b.feedback,'Avaliação '+b.feedback+' · '+(value>0?'Gostei':'Não gostei'),'feedback');edge(b,event,f,'tipo de avaliação');edge(b,'mode:'+mode,event,'avaliado');if(b.nodes[creation])edge(b,creation,event,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;return copy;}
 const api={brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);

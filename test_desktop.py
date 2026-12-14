@@ -36,8 +36,8 @@ class DesktopTests(unittest.TestCase):
         http=Mock(server_port=54321,instance_id='test-instance')
         good={'service':'CAIN_Lab','version':server.VERSION,'entry':'/lab.html','instance':'test-instance'}
         with patch('desktop.urllib.request.build_opener') as make:
-            make.return_value.open.side_effect=[BytesIO(json.dumps(good).encode()),BytesIO(b'<canvas id="world"></canvas><button id="run"></button><script src="app.js?v=060"></script>')]
-            self.assertEqual(verify_startup(http),'http://127.0.0.1:54321/lab.html?v=060')
+            make.return_value.open.side_effect=[BytesIO(json.dumps(good).encode()),BytesIO(b'<canvas id="world"></canvas><button id="run"></button><script src="app.js?v=061"></script>')]
+            self.assertEqual(verify_startup(http),'http://127.0.0.1:54321/lab.html?v=061')
         with patch('desktop.urllib.request.build_opener') as make:
             make.return_value.open.side_effect=[BytesIO(json.dumps(good).encode()),BytesIO(b'<a>Baixar programa</a>')]
             with self.assertRaises(RuntimeError):

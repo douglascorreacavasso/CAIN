@@ -175,25 +175,55 @@ function fieldAcceleration(b,strength){
  const s=clamp(num(strength),-8,8),r=Math.hypot(b.x,b.y,b.z),factor=-s/Math.max(1,r);
  return {x:b.x*factor,y:b.y*factor,z:b.z*factor};
 }
+// Editable convex parallelepiped. Its six planes are used by the physical solver.
+const GRAVITY_MODES=Object.freeze(['vertical','lateral','profundidade','radial','orbital','alternada','zero']);
+function roomShape(v={}){
+ return {x:clamp(num(v.x,5),3,12),y:clamp(num(v.y,5),3,12),z:clamp(num(v.z,5),3,12),sy:clamp(num(v.sy),-.6,.6),sz:clamp(num(v.sz),-.6,.6)};
+}
+function defaultRoom(r){return r.x===5&&r.y===5&&r.z===5&&!r.sy&&!r.sz;}
+function roomPoint(r,x,y,z){return [x+r.sy*y+r.sz*z,y,z];}
+function roomPlanes(r){
+ const n=Math.hypot(1,r.sy,r.sz);return [[1/n,-r.sy/n,-r.sz/n,r.x/n],[-1/n,r.sy/n,r.sz/n,r.x/n],[0,1,0,r.y],[0,-1,0,r.y],[0,0,1,r.z],[0,0,-1,r.z]];
+}
+function constrainRoom(b,r,reflect=true){
+ const planes=roomPlanes(r),radius=clamp(num(b.r,.1),.1,.85);
+ for(let j=0;j<5;j++)for(const [x,y,z,d] of planes){
+  const excess=x*b.x+y*b.y+z*b.z-d+radius;if(excess<=0)continue;
+  b.x-=x*excess;b.y-=y*excess;b.z-=z*excess;
+  if(reflect){const dot=x*num(b.vx)+y*num(b.vy)+z*num(b.vz);if(dot>0){const k=(1+materialProperties(b).wall)*dot;b.vx-=k*x;b.vy-=k*y;b.vz-=k*z;}}
+ }
+ return b;
+}
+function gravityVector(b,strength,mode='vertical',time=0){
+ const g=clamp(num(strength,9.8),-20,20),r=Math.max(.5,Math.hypot(b.x,b.y,b.z)),h=Math.max(.5,Math.hypot(b.x,b.z));
+ if(mode==='zero')return {x:0,y:0,z:0};
+ if(mode==='lateral')return {x:-g,y:0,z:0};
+ if(mode==='profundidade')return {x:0,y:0,z:-g};
+ if(mode==='radial')return {x:-g*b.x/r,y:-g*b.y/r,z:-g*b.z/r};
+ if(mode==='orbital')return {x:-g*b.z/h,y:0,z:g*b.x/h};
+ if(mode==='alternada')return {x:0,y:-g*Math.cos(time*2*Math.PI*.5),z:0};
+ return {x:0,y:-g,z:0};
+}
 function stepBody(b,dt,gravity,wind=0,options={}){
  dt=clamp(dt,0,.05);if(!dt)return b;
- const g=gravity?clamp(num(options.gravityStrength,9.8),-20,20):0;
+ const g=gravity?gravityVector(b,options.gravityStrength,options.gravityMode,options.time):{x:0,y:0,z:0};
  const a=fieldAcceleration(b,options.field);
- const material=materialProperties(b);a.x+=clamp(num(wind),-5,5)*material.wind;a.y-=g;
+ const material=materialProperties(b);a.x+=clamp(num(wind),-5,5)*material.wind+g.x;a.y+=g.y;a.z+=g.z;
  const drag=Math.exp(-material.drag*dt);
  for(const k of ['x','y','z']){
   const v='v'+k,lo=-5+b.r,hi=5-b.r;
   b[v]=clamp((b[v]+a[k]*dt)*drag,-12,12);b[k]+=b[v]*dt;
-  if(b[k]<lo){b[k]=lo;b[v]=Math.abs(b[v])*material.wall;}
-  if(b[k]>hi){b[k]=hi;b[v]=-Math.abs(b[v])*material.wall;}
+  if(!options.room&&b[k]<lo){b[k]=lo;b[v]=Math.abs(b[v])*material.wall;}
+  if(!options.room&&b[k]>hi){b[k]=hi;b[v]=-Math.abs(b[v])*material.wall;}
   if(Math.abs(a[k])<1e-9&&Math.abs(b[v])<.025)b[v]=0;
  }
+ if(options.room)return constrainRoom(b,options.room);
  if(a.y<0&&b.y<=-5+b.r+.015&&Math.abs(b.vy)<.16)b.vy=0;
  if(a.y>0&&b.y>=5-b.r-.015&&Math.abs(b.vy)<.16)b.vy=0;
  return b;
 }
 // Broad-phase grid, approximate spherical contact volumes, no mesh collision.
-function collideBodies(bodies,held=null){
+function collideBodies(bodies,held=null,room=null){
  const cell=1.7,grid=new Map(),key=(x,y,z)=>x+','+y+','+z;
  let contacts=0;
  for(let i=0;i<bodies.length;i++){
@@ -210,7 +240,7 @@ function collideBodies(bodies,held=null){
     const restitution=Math.min(materialProperties(a).bounce,materialProperties(b).bounce);
     const impulse=relative<0?-(1+restitution)*relative/total:0;
     for(const [k,n] of ['x','y','z'].map((k,j)=>[k,nx[j]])){
-     a[k]=clamp(a[k]-n*correction*wa,-5+a.r,5-a.r);b[k]=clamp(b[k]+n*correction*wb,-5+b.r,5-b.r);
+     a[k]=room?a[k]-n*correction*wa:clamp(a[k]-n*correction*wa,-5+a.r,5-a.r);b[k]=room?b[k]+n*correction*wb:clamp(b[k]+n*correction*wb,-5+b.r,5-b.r);
      a['v'+k]=clamp(a['v'+k]-n*impulse*wa,-12,12);b['v'+k]=clamp(b['v'+k]+n*impulse*wb,-12,12);
     }
    }
@@ -239,7 +269,7 @@ function advanceMotors(links,dt,settings={}){
   l.target=Math.max(.05,l.rest*(1+amplitude*Math.sin(l.phase+num(l.phaseOffset))));
  }
 }
-function solveLinks(links,held=null){
+function solveLinks(links,held=null,room=null){
  for(const l of links.slice(0,MAX_LINKS)){
   const {a,b}=l,rest=linkTarget(l);
   let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,dist=Math.hypot(dx,dy,dz);
@@ -251,7 +281,7 @@ function solveLinks(links,held=null){
   const relative=(b.vx-a.vx)*dx+(b.vy-a.vy)*dy+(b.vz-a.vz)*dz;
   const impulse=relative*(l.mode==='flexivel'?.12:.8)/sum;
   for(const [k,n] of [['x',dx],['y',dy],['z',dz]]){
-   a[k]=clamp(a[k]+n*correction*wa,-5+a.r,5-a.r);b[k]=clamp(b[k]-n*correction*wb,-5+b.r,5-b.r);
+   a[k]=room?a[k]+n*correction*wa:clamp(a[k]+n*correction*wa,-5+a.r,5-a.r);b[k]=room?b[k]-n*correction*wb:clamp(b[k]-n*correction*wb,-5+b.r,5-b.r);
    a['v'+k]=clamp(a['v'+k]+n*impulse*wa,-12,12);b['v'+k]=clamp(b['v'+k]-n*impulse*wb,-12,12);
   }
  }
@@ -368,10 +398,11 @@ function stepWorld(entries,dt,options={}){
  let contacts=0;
  const present=new Set(entries.map(e=>e.body)),links=Array.isArray(options.links)?options.links.slice(0,MAX_LINKS).filter(l=>l&&present.has(l.a)&&present.has(l.b)):[];
  for(let i=0;i<steps;i++){
-  for(const e of entries)if(e.body!==options.held)stepBody(e.body,h,e.gravity,e.wind||0,{gravityStrength:options.gravityStrength,field:e.field||0});
-  if(options.collisions)contacts+=collideBodies(entries.map(e=>e.body),options.held);
+  for(const e of entries)if(e.body!==options.held)stepBody(e.body,h,e.gravity,e.wind||0,{gravityStrength:options.gravityStrength,gravityMode:options.gravityMode,time:num(options.time)+i*h,room:options.room,field:e.field||0});
+  if(options.collisions)contacts+=collideBodies(entries.map(e=>e.body),options.held,options.room);
   advanceMotors(links,h,options.motors);
-  for(let j=0;j<4&&links.length;j++)solveLinks(links,options.held);
+  for(let j=0;j<4&&links.length;j++)solveLinks(links,options.held,options.room);
+  if(options.room)for(const e of entries)constrainRoom(e.body,options.room);
  }
  return contacts;
 }
@@ -479,5 +510,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomShape,defaultRoom,roomPoint,roomPlanes,constrainRoom,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
