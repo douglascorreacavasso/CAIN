@@ -47,9 +47,37 @@ function learn(b,m,x,reward,rate){let error=clip(reward-predict(b,m,x),-2,2);b.w
 function sourceId(a){return 'input:'+String(a.fingerprint||C.hash(a.name)).replace(/[^a-zA-Z0-9_-]/g,'').slice(0,80);}
 function offer(s,a){C.accept(s,a);let b=brain(s);node(b,sourceId(a),a.name,'input');trim(b);}
 function decide(s,r=Math.random,command='auto'){let d=C.decide(s,r,command),b=brain(s);let x=features(s,d),src=d.source?sourceId(d.source):null;let epsilon=.22+s.impulse*.42+s.pressure*.0015; let explorationRoll=r();d.policy={...d.policy,epsilon,explorationRoll,modePolicy:explorationRoll>epsilon?'contextual':'exploração ponderada'};if(explorationRoll>epsilon){let total=Object.values(b.counts).reduce((a,v)=>a+v,0);let scores=modes.map(m=>{let e=src?b.edges[src+'|inspirou|mode:'+m]:null;return predict(b,m,x)+.35*Math.sqrt(Math.log(2+total)/(1+b.counts[m]))+(e?Math.tanh(e.weight/8)*.18:0)-(s.archive.slice(-4).some(a=>a.mode===m)?.22:0);});d.mode=modes[scores.indexOf(Math.max(...scores))];d.policy.scores=Object.fromEntries(modes.map((m,i)=>[m,scores[i]]));}d.features=x;return d;}
+// Contextual placement preferences are learned from real operator feedback only.
+function layoutContext(obs){
+ return (obs.dimension===2?'2D':'3D')+'|'+(obs.gravityObjects?'gravidade':'livre')+'|'+(obs.movedCount>0?'deslocado':'original')+'|'+(obs.count>=60?'cheio':'vazio');
+}
+function layoutMemory(s){
+ const b=brain(s);
+ if(!b.layoutMemory||typeof b.layoutMemory!=='object'||Array.isArray(b.layoutMemory))b.layoutMemory={};
+ return b.layoutMemory;
+}
+function chooseLayout(s,obs,r=Math.random){
+ const context=layoutContext(obs),memory=layoutMemory(s),stats=memory[context]||{};
+ const choices=C.LAYOUTS.filter(k=>obs.dimension!==2||!['frente','fundo'].includes(k));
+ const epsilon=clip(.15+s.impulse*.45,.15,.65),roll=r();
+ const scores=Object.fromEntries(choices.map(k=>[k,Number.isFinite(stats[k]?.mean)?clip(stats[k].mean,-1,1):0]));
+ const best=Math.max(...Object.values(scores)),ties=choices.filter(k=>scores[k]===best);
+ const pool=roll<epsilon?choices:ties;
+ const action=pool[Math.min(pool.length-1,Math.floor(r()*pool.length))];
+ return {context,action,epsilon,roll,policy:roll<epsilon?'exploração':'preferência aprendida / empate',scores};
+}
+function learnLayout(s,decision,value){
+ if(!decision||!C.LAYOUTS.includes(decision.action)||typeof decision.context!=='string'||!/^(2D|3D)\|(gravidade|livre)\|(deslocado|original)\|(cheio|vazio)$/.test(decision.context))return false;
+ const memory=layoutMemory(s),bucket=memory[decision.context]||(memory[decision.context]={});
+ const stat=bucket[decision.action]||(bucket[decision.action]={n:0,mean:0});
+ if(!Number.isSafeInteger(stat.n)||stat.n<0||!Number.isFinite(stat.mean)){stat.n=0;stat.mean=0;}
+ stat.n=Math.min(stat.n+1,1000000);stat.mean=clip(stat.mean+(clip(value,-1,1)-stat.mean)/Math.min(stat.n,100),-1,1);
+ const b=brain(s),p=node(b,'layout:'+decision.action,decision.action,'strategy'),e=node(b,'environment:'+decision.context,decision.context,'input');edge(b,e,p,'avaliação espacial',value);trim(b);
+ return true;
+}
 function recipeLearn(b,k,reward){if(!C.RECIPES.includes(k))return;const stats=b.recipeStats||(b.recipeStats={});const a=stats[k]||(stats[k]={n:0,mean:0});a.n++;a.mean=clip(a.mean+(reward-a.mean)*.08,-1,1);}
 function commit(s,result,d,engine,simulation=false){let history=s.archive.slice(-12),item=C.commit(s,result,d,engine),b=brain(s);item.novelty=structuralNovelty(item.signatures,history);if(!simulation)delete b.pinnedLive;b.experience++;if(simulation)b.simulated++;let m=node(b,'mode:'+d.mode,d.mode,'strategy'), c=node(b,'creation:'+b.experience,item.title,'creation');edge(b,m,c,'gerou');if(d.offered||d.source){let a=d.offered||d.source,i=node(b,sourceId(a),a.name,'input');edge(b,i,c,item.source?'utilizado':'ignorado');if(item.source)edge(b,i,m,'inspirou');}for(let k of new Set(result.objects.map(o=>o.kind))){let n=node(b,'shape:'+k,k,'shape');edge(b,m,n,'combinou');edge(b,c,n,'contém');}let x=d.features||features(s,d);b.counts[d.mode]++;let reward=(item.novelty-.5)*.8-.15*(s.archive.slice(-5,-1).filter(a=>a.mode===d.mode).length/4);learn(b,d.mode,x,reward,.035);if(item.recipe){const rec=node(b,'recipe:'+item.recipe,item.recipe,'recipe');edge(b,m,rec,'escolheu');edge(b,rec,c,'compôs');recipeLearn(b,item.recipe,reward);}b.last={recipe:item.recipe,mode:d.mode,x,creation:c,source:item.source&&d.source?sourceId(d.source):null};trim(b);return item;}
-function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
+function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;return copy;}
-const api={brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
+const api={brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);

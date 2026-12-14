@@ -8,4 +8,5 @@ node test_recipes.js
 node test_worker.js
 node test_transport.js
 node test_audit_physics.js
+node test_perception.js
 python3 -m unittest test_integration.py test_desktop.py test_native.py

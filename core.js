@@ -75,6 +75,28 @@ function spatial(objects){
  const centerCount=objects.filter(o=>Math.hypot(o.x,o.y,o.z)<=2.5).length;
  return {count:n,centerCount,centerFraction:round(centerCount/n),centroid,bounds};
 }
+// Measurements are separate from actions: seeing a room never changes it.
+function observeRoom(samples,flags={}){
+ const rows=samples.filter(o=>o&&['x','y','z','ox','oy','oz'].every(k=>Number.isFinite(o[k])));
+ const stats=spatial(rows),n=rows.length;
+ const floor=rows.filter(o=>o.y-(Number.isFinite(o.size)?o.size:0)<=-4.8).length;
+ const moved=rows.filter(o=>Math.hypot(o.x-o.ox,o.y-o.oy,o.z-o.oz)>.15).length;
+ const movement=n?rows.reduce((a,o)=>a+Math.hypot(o.x-o.ox,o.y-o.oy,o.z-o.oz),0)/n:0;
+ return {...stats,floorCount:floor,movedCount:moved,meanDisplacement:Math.round(movement*1000)/1000,
+ gravityObjects:!!flags.gravityObjects,gravityOrbs:!!flags.gravityOrbs,entities:Math.max(0,Math.min(6,Math.floor(num(flags.entities)))),dimension:flags.dimension===2?2:3};
+}
+// Optional spatial actions available to the learner. Only the new creation is affected.
+const LAYOUTS=Object.freeze(['original','esquerda','direita','alto','baixo','frente','fundo']);
+function layoutCreation(result,action,dimension=3){
+ if(action==='original'||!LAYOUTS.includes(action))return result;
+ if(dimension===2&&['frente','fundo'].includes(action))return result;
+ const v=validate(result),axis={esquerda:'x',direita:'x',alto:'y',baixo:'y',frente:'z',fundo:'z'}[action],
+ sign=['esquerda','baixo','fundo'].includes(action)?-1:1;
+ // Fit a common translation into the room without squeezing or clamping individual points.
+ const lo=Math.min(...v.objects.map(o=>o[axis])),hi=Math.max(...v.objects.map(o=>o[axis]));
+ const delta=clamp(sign*2,-4.2-lo,4.2-hi);
+ return {...result,objects:v.objects.map(o=>({...o,[axis]:o[axis]+delta}))};
+}
 // Reversible observer physics. Bodies are independent visual copies of creation coordinates.
 function physicalBody(o){return {x:o.x,y:o.y,z:o.z,r:clamp(o.size,.1,.85),vx:0,vy:0,vz:0};}
 function stepBody(b,dt,gravity){
@@ -99,5 +121,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,physicalBody,stepBody,throwBody,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,throwBody,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
