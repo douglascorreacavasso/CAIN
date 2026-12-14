@@ -236,7 +236,7 @@ function advanceMotors(links,dt,settings={}){
  const frequency=clamp(num(settings.frequency,.6),.1,2),amplitude=clamp(num(settings.amplitude,.25),0,.45);
  for(const l of links)if(l.mode==='motor'){
   l.phase=(num(l.phase)+2*Math.PI*frequency*dt)%(2*Math.PI);
-  l.target=Math.max(.05,l.rest*(1+amplitude*Math.sin(l.phase)));
+  l.target=Math.max(.05,l.rest*(1+amplitude*Math.sin(l.phase+num(l.phaseOffset))));
  }
 }
 function solveLinks(links,held=null){
@@ -324,6 +324,43 @@ function compareStructure(objects,kind,obs,seed){
  }
  const improvement=evaluations.reduce((n,e)=>n+e.improvement,0)/evaluations.length;
  return {kind,plan,evaluations,improvement,better:plan.length>0&&improvement>.015&&evaluations.every(e=>e.improvement>.005),objective:'preservação de distâncias sob perturbação menos custo de conexões'};
+}
+// Experimental motor genomes, restricted to finite safe parameter sets.
+const MOTOR_PHASES=Object.freeze(['sincrono','alternado','onda']);
+const MOTOR_FREQS=Object.freeze([.5,1,1.5]),MOTOR_AMPS=Object.freeze([.1,.2,.3]);
+function validMotorGenome(g){
+ return !!g&&['corrente','arvore','reforcada'].includes(g.topology)&&MOTOR_PHASES.includes(g.pattern)&&MOTOR_FREQS.includes(g.frequency)&&MOTOR_AMPS.includes(g.amplitude);
+}
+function motorGenomeId(g){return [g.topology,g.pattern,g.frequency,g.amplitude].join('~');}
+function motorPlan(objects,g){
+ if(!validMotorGenome(g))throw Error('Genoma motor inválido');
+ const base=structurePlan(objects,g.topology);
+ // Alternate actuators and passive links; phases indexed only over actuators.
+ let n=0;return base.map((l,i)=>i%2===0?{...l,mode:'motor',phaseOffset:g.pattern==='sincrono'?0:g.pattern==='alternado'?(n++%2)*Math.PI:(n++%4)*Math.PI/2}:{...l});
+}
+function motorTrial(objects,g,obs={},variant='candidate'){
+ if(!['candidate','passive','sync'].includes(variant))throw Error('Variante inválida');
+ const original=validate({objects}).objects,bodies=original.map(o=>physicalBody(o,obs.materialMode)),plan=motorPlan(original,g);
+ const links=instantiateStructure(bodies,plan);
+ for(let i=0;i<links.length;i++)if(links[i].mode==='motor')links[i].phaseOffset=variant==='sync'?0:num(plan[i].phaseOffset);
+ const entries=bodies.map(body=>({body,gravity:!!obs.gravityObjects,wind:num(obs.windX),field:num(obs.fieldStrength)}));
+ const centroid=rows=>['x','y','z'].map(k=>rows.reduce((n,o)=>n+o[k],0)/rows.length);
+ const initial=centroid(bodies);let error=0,contacts=0,motion=0,previous=bodies.map(b=>({...b}));
+ for(let i=0;i<120;i++){
+  contacts+=stepWorld(entries,1/60,{links,collisions:!!obs.collisions,gravityStrength:num(obs.gravityStrength,9.8),motors:{enabled:variant!=='passive',frequency:g.frequency,amplitude:g.amplitude}});
+  error+=links.reduce((n,l)=>n+linkError(l)/Math.max(.1,linkTarget(l)),0)/Math.max(1,links.length);
+  motion+=bodies.reduce((n,b,j)=>n+Math.hypot(b.x-previous[j].x,b.y-previous[j].y,b.z-previous[j].z),0)/bodies.length;
+  previous=bodies.map(b=>({...b}));
+ }
+ const final=centroid(bodies),displacement=Math.hypot(...final.map((x,i)=>x-initial[i])),retention=geometryRetention(original,bodies),strain=error/120;
+ // Fixed objective, not a claim of locomotion: net centroid displacement + retention - strain.
+ const score=.45*clamp(displacement/5,0,1)+.45*retention-.1*clamp(strain,0,1);
+ return {variant,steps:120,actuators:links.filter(l=>l.mode==='motor').length,connections:links.length,displacement,retention,strain,motion,contacts,score};
+}
+function compareMotorGenome(objects,g,obs){
+ const passive=motorTrial(objects,g,obs,'passive'),sync=motorTrial(objects,g,obs,'sync'),candidate=g.pattern==='sincrono'?{...sync,variant:'candidate'}:motorTrial(objects,g,obs);
+ const improvement=candidate.score-Math.max(passive.score,sync.score);
+ return {objective:'deslocamento líquido do centro + preservação de forma - erro das conexões',passive,sync,candidate,improvement,better:improvement>.01,plan:motorPlan(objects,g)};
 }
 function stepWorld(entries,dt,options={}){
  const elapsed=clamp(num(dt),0,.2);if(!elapsed)return 0;
@@ -442,5 +479,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);

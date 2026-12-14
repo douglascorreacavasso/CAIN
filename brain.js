@@ -278,9 +278,36 @@ function learnStructure(s,d,trial){
  const p=node(b,'structure:'+d.kind,d.kind,'strategy'),e=node(b,'structure-context:'+d.context,d.context,'input');
  edge(b,e,p,'resultado estrutural',gain);trim(b);return true;
 }
+// Memory of isolated motor experiments; separate from structural and human feedback.
+function motorContext(obs){return toolContext(obs)+'|'+(obs.dimension===2?'2D':'3D');}
+function motorStats(s,obs){
+ const bucket=brain(s).motorMemory?.[motorContext(obs)]||{};
+ return Object.values(bucket).filter(v=>v&&C.validMotorGenome(v.genome)&&Number.isSafeInteger(v.n)&&v.n>0&&Number.isSafeInteger(v.wins)&&v.wins>=0&&v.wins<=v.n&&Number.isFinite(v.mean)).map(v=>({...v,genome:{...v.genome},promoted:v.n>=3&&v.wins/v.n>=.6&&v.mean>.01}));
+}
+function chooseMotorGenome(s,obs,r=Math.random){
+ const stats=motorStats(s,obs),pick=a=>a[Math.min(a.length-1,Math.floor(r()*a.length))],roll=r(),rank=stats.slice().sort((a,b)=>b.mean-a.mean),promising=rank.filter(v=>v.n<3&&v.mean>0&&v.wins>0),elite=rank.filter(v=>v.promoted);
+ const options={topology:['corrente','arvore','reforcada'],pattern:C.MOTOR_PHASES,frequency:C.MOTOR_FREQS,amplitude:C.MOTOR_AMPS};
+ let genome,policy;
+ if(promising.length&&roll>.45){genome={...pick(promising.slice(0,3)).genome};policy='revalidação';}
+ else if(elite.length&&roll>.7){genome={...pick(elite.slice(0,3)).genome};policy='reutilização';}
+ else if(rank.length&&roll>.3){genome={...pick(rank.slice(0,5)).genome};const k=pick(Object.keys(options));genome[k]=pick(options[k].filter(x=>x!==genome[k]));policy='mutação';}
+ else{genome=Object.fromEntries(Object.entries(options).map(([k,v])=>[k,pick(v)]));policy='exploração';}
+ return {context:motorContext(obs),genome,id:C.motorGenomeId(genome),policy,roll};
+}
+function learnMotorGenome(s,d,trial,seed){
+ if(!d||!C.validMotorGenome(d.genome)||d.id!==C.motorGenomeId(d.genome)||!/^g[+0-]\|v[+0-]\|c[+0-]\|[01](?:\|m)?\|(2D|3D)$/.test(d.context)||!Number.isFinite(trial?.improvement)||!Number.isInteger(seed)||seed<0||seed>4294967295)return false;
+ const b=brain(s),mem=b.motorMemory||(b.motorMemory={}),bucket=mem[d.context]||(mem[d.context]={});
+ const key=d.context+'|'+d.id+'|'+seed,recent=Array.isArray(b.motorRecent)?b.motorRecent:[];
+ if(recent.includes(key))return false;
+ let v=bucket[d.id];if(!v||!Number.isSafeInteger(v.n)||v.n<0||!Number.isSafeInteger(v.wins)||v.wins<0||v.wins>v.n||!Number.isFinite(v.mean))v=bucket[d.id]={genome:{...d.genome},n:0,wins:0,mean:0};
+ const gain=clip(trial.improvement,-1,1);if(v.n<1000000){v.n++;if(gain>.01)v.wins++;v.mean=clip(v.mean+(gain-v.mean)/v.n,-1,1);}
+ b.motorRecent=[...recent,key].slice(-128);
+ const keys=Object.keys(bucket);if(keys.length>24){keys.sort((a,c)=>(bucket[a].mean+.005*Math.min(bucket[a].n,10))-(bucket[c].mean+.005*Math.min(bucket[c].n,10)));for(const k of keys.slice(0,keys.length-24))delete bucket[k];}
+ const p=node(b,'motor-genome:'+d.id,d.id,'strategy'),e=node(b,'motor-context:'+d.context,d.context,'input');edge(b,e,p,'resultado motorizado',gain);trim(b);return true;
+}
 function recipeLearn(b,k,reward){if(!C.RECIPES.includes(k))return;const stats=b.recipeStats||(b.recipeStats={});const a=stats[k]||(stats[k]={n:0,mean:0});a.n++;a.mean=clip(a.mean+(reward-a.mean)*.08,-1,1);}
 function commit(s,result,d,engine,simulation=false){let history=s.archive.slice(-12),item=C.commit(s,result,d,engine),b=brain(s);item.novelty=structuralNovelty(item.signatures,history);if(!simulation)delete b.pinnedLive;b.experience++;if(simulation)b.simulated++;let m=node(b,'mode:'+d.mode,d.mode,'strategy'), c=node(b,'creation:'+b.experience,item.title,'creation');edge(b,m,c,'gerou');if(d.offered||d.source){let a=d.offered||d.source,i=node(b,sourceId(a),a.name,'input');edge(b,i,c,item.source?'utilizado':'ignorado');if(item.source)edge(b,i,m,'inspirou');}for(let k of new Set(result.objects.map(o=>o.kind))){let n=node(b,'shape:'+k,k,'shape');edge(b,m,n,'combinou');edge(b,c,n,'contém');}let x=d.features||features(s,d);b.counts[d.mode]++;let reward=(item.novelty-.5)*.8-.15*(s.archive.slice(-5,-1).filter(a=>a.mode===d.mode).length/4);learn(b,d.mode,x,reward,.035);if(item.recipe){const rec=node(b,'recipe:'+item.recipe,item.recipe,'recipe');edge(b,m,rec,'escolheu');edge(b,rec,c,'compôs');recipeLearn(b,item.recipe,reward);}b.last={recipe:item.recipe,mode:d.mode,x,creation:c,source:item.source&&d.source?sourceId(d.source):null};trim(b);return item;}
 function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;return copy;}
-const api={brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
+const api={brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);
