@@ -5,8 +5,8 @@ from contextlib import contextmanager
 import secrets
 import cognitive_store
 ROOT=pathlib.Path(__file__).resolve().parent
-VERSION='0.6.10'
-LAB_PATH='/lab.html?v=0610'
+VERSION='0.6.11'
+LAB_PATH='/lab.html?v=0611'
 BASE='http://127.0.0.1:11434'
 MAX_BODY=1_500_000
 DATA=ROOT/'data'
