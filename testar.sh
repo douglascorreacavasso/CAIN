@@ -21,4 +21,5 @@ node test_structures.js
 node test_motors.js
 node test_motor_evolution.js
 node test_room_graph.js
+node test_explore.js
 python3 -m unittest test_integration.py test_desktop.py test_native.py
