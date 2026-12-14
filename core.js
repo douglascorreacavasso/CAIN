@@ -99,17 +99,27 @@ function layoutCreation(result,action,dimension=3){
 }
 // Reversible observer physics. Bodies are independent visual copies of creation coordinates.
 function physicalBody(o){return {x:o.x,y:o.y,z:o.z,r:clamp(o.size,.1,.85),vx:0,vy:0,vz:0};}
-function stepBody(b,dt,gravity,wind=0){
- dt=clamp(dt,0,.05);if(gravity)b.vy-=9.8*dt;b.vx+=clamp(num(wind),-5,5)*dt;
+// Signed vertical gravity and a bounded radial field centered at the room origin.
+// Positive field attracts; negative repels. The field is not a material-specific magnet.
+function fieldAcceleration(b,strength){
+ const s=clamp(num(strength),-8,8),r=Math.hypot(b.x,b.y,b.z),factor=-s/Math.max(1,r);
+ return {x:b.x*factor,y:b.y*factor,z:b.z*factor};
+}
+function stepBody(b,dt,gravity,wind=0,options={}){
+ dt=clamp(dt,0,.05);if(!dt)return b;
+ const g=gravity?clamp(num(options.gravityStrength,9.8),-20,20):0;
+ const a=fieldAcceleration(b,options.field);
+ a.x+=clamp(num(wind),-5,5);a.y-=g;
  const drag=Math.exp(-1.1*dt);
  for(const k of ['x','y','z']){
   const v='v'+k,lo=-5+b.r,hi=5-b.r;
-  b[v]*=drag;b[k]+=b[v]*dt;
+  b[v]=clamp((b[v]+a[k]*dt)*drag,-12,12);b[k]+=b[v]*dt;
   if(b[k]<lo){b[k]=lo;b[v]=Math.abs(b[v])*.28;}
   if(b[k]>hi){b[k]=hi;b[v]=-Math.abs(b[v])*.28;}
-  if(Math.abs(b[v])<.025)b[v]=0;
+  if(Math.abs(a[k])<1e-9&&Math.abs(b[v])<.025)b[v]=0;
  }
- if(gravity&&b.y<=-5+b.r+.015&&Math.abs(b.vy)<.16)b.vy=0;
+ if(a.y<0&&b.y<=-5+b.r+.015&&Math.abs(b.vy)<.16)b.vy=0;
+ if(a.y>0&&b.y>=5-b.r-.015&&Math.abs(b.vy)<.16)b.vy=0;
  return b;
 }
 // Broad-phase grid, approximate spherical contact volumes, no mesh collision.
@@ -144,7 +154,7 @@ function stepWorld(entries,dt,options={}){
  const steps=Math.max(1,Math.ceil(elapsed/(1/60))),h=elapsed/steps;
  let contacts=0;
  for(let i=0;i<steps;i++){
-  for(const e of entries)if(e.body!==options.held)stepBody(e.body,h,e.gravity,e.wind||0);
+  for(const e of entries)if(e.body!==options.held)stepBody(e.body,h,e.gravity,e.wind||0,{gravityStrength:options.gravityStrength,field:e.field||0});
   if(options.collisions)contacts+=collideBodies(entries.map(e=>e.body),options.held);
  }
  return contacts;
@@ -158,5 +168,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,stepWorld,collideBodies,throwBody,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);

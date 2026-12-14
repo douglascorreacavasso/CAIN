@@ -1,3 +1,7 @@
+# V0.5.0 — gravidade variável e campos de força
+
+Experimente gravidade vertical de -20 a +20 (negativa direciona os corpos ao teto) e campo central de -8 a +8 (repulsão ou atração). O campo é uma força radial simplificada, não simulação eletromagnética; afeta criações e, opcionalmente, esferas. Corrigido o limiar de velocidade que anulava forças fracas. Intensidades e intervenções são registradas nas observações e no relatório. O padrão mantém as forças novas desligadas ou na intensidade de gravidade anterior. A física continua reversível, sem alterar as coordenadas criativas originais ou atribuir as intervenções ao CAIN. Não há aprendizagem autônoma das forças nesta versão.
+
 # V0.4.9 — forças, contatos e controle temporal
 
 Experimentos opcionais com colisões aproximadas por volumes esféricos, vento lateral e escala do tempo físico (congelado, 0,25×, 1×, 2×). Avançar 1 passo executa 1/60 s em pausa física. Corpos são cópias visuais; a esfera sem gravidade ou manipulação não participa das colisões, e as criações originais não são alteradas. A grade espacial reduz comparações e subpassos limitam a integração. Contatos não equivalem a colisão de malhas, empilhamento estável ou conservação física exata. A percepção e o relatório passam a mostrar forças e contatos no último passo. As intervenções são registradas, mas os estados físicos temporários não persistem ao fechar. A visualização de galeria não avança a simulação.

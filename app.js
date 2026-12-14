@@ -42,11 +42,12 @@ function bodyEntry(o,key,isOrb,t){
  const map=isOrb?orbBodies:physicsBodies;
  const gravity=isOrb?$('gravityorbs').checked:$('gravityobjects').checked;
  const wind=isOrb?0:Number($('windforce').value)||0;
+ const field=isOrb&&!$('fieldorbs').checked?0:Number($('fieldstrength').value)||0;
  let b=map.get(key);
- if(!b&&(gravity||wind||(!isOrb&&$('collide').checked))){
+ if(!b&&(gravity||wind||field||(!isOrb&&$('collide').checked))){
   const p=object(o,t);b=C.physicalBody({...o,x:p.x,y:p.y,z:p.z});map.set(key,b);
  }
- return {original:o,key,orb:isOrb,body:b,gravity,wind};
+ return {original:o,key,orb:isOrb,body:b,gravity,wind,field};
 }
 function physicalView(e){
  const b=e.body,o=e.original;
@@ -54,17 +55,17 @@ function physicalView(e){
 }
 function senseRoom(){
  const samples=agents.flatMap(g=>g.state.objects.map(o=>{const b=physicsBodies.get(o);return {x:b?.x??o.x,y:b?.y??o.y,z:b?.z??o.z,ox:o.x,oy:o.y,oz:o.z,size:o.size};}));
- return {...C.observeRoom(samples,{gravityObjects:$('gravityobjects').checked,gravityOrbs:$('gravityorbs').checked,entities:agents.length,dimension:roomDimension}),collisions:$('collide').checked,contactsLastStep:physicsContacts,windX:+$('windforce').value,physicsSpeed:+$('physicsspeed').value};
+ return {...C.observeRoom(samples,{gravityObjects:$('gravityobjects').checked,gravityOrbs:$('gravityorbs').checked,entities:agents.length,dimension:roomDimension}),collisions:$('collide').checked,contactsLastStep:physicsContacts,windX:+$('windforce').value,gravityStrength:+$('gravitystrength').value,fieldStrength:+$('fieldstrength').value,fieldOrbs:$('fieldorbs').checked,physicsSpeed:+$('physicsspeed').value};
 }
 function showPerception(){
- const o=senseRoom();$('perceptionstatus').textContent=o.count+' objetos · '+o.floorCount+' no piso · '+o.movedCount+' deslocados · centro '+Math.round(o.centerFraction*100)+'% · '+(o.gravityObjects?'gravidade ligada':'gravidade desligada')+' · '+o.contactsLastStep+' contatos no último passo · vento X '+o.windX;
+ const o=senseRoom();$('perceptionstatus').textContent=o.count+' objetos · '+o.floorCount+' no piso · '+o.movedCount+' deslocados · centro '+Math.round(o.centerFraction*100)+'% · '+(o.gravityObjects?'gravidade ligada':'gravidade desligada')+' · '+o.contactsLastStep+' contatos no último passo · vento X '+o.windX+' · gravidade '+o.gravityStrength+' · campo '+o.fieldStrength;
  const m=s.brain?.layoutMemory||{},stats=m[B.layoutContext(o)]||{};
  $('layoutstatus').textContent='Avaliações espaciais neste contexto: '+Object.entries(stats).map(([k,v])=>k+' '+v.n+' ('+v.mean.toFixed(2)+')').join(' · ');
 }
 $('learnspace').onchange=()=>{markSave();showPerception();};
 setInterval(()=>{if(ready)showPerception();},800);
 function physicsEvent(text){physicsEvents.push({at:new Date().toISOString(),text});physicsEvents=physicsEvents.slice(-120);$('physicsstatus').textContent=text+' · intervenção do observador';markSave();}
-function resetPhysics(){physicsBodies=new WeakMap();orbBodies=new Map();grab=null;$('gravityobjects').checked=false;$('gravityorbs').checked=false;$('collide').checked=false;$('windforce').value=0;$('windvalue').textContent='0';$('physicsspeed').value='1';physicsContacts=0;stepRequested=false;physicsEvent('Posições originais restauradas');}
+function resetPhysics(){physicsBodies=new WeakMap();orbBodies=new Map();grab=null;$('gravityobjects').checked=false;$('gravityorbs').checked=false;$('collide').checked=false;$('windforce').value=0;$('windvalue').textContent='0';$('gravitystrength').value='9.8';$('gravityvalue').textContent='9.8';$('fieldstrength').value='0';$('fieldvalue').textContent='0';$('fieldorbs').checked=false;$('physicsspeed').value='1';physicsContacts=0;stepRequested=false;physicsEvent('Posições originais restauradas');}
 function worldDelta(dx,dy,scale){
  const u=dx/Math.max(scale,.1),v=-dy/Math.max(scale,.1);
  if(s.dimension===2)return {x:u,y:v,z:0};
@@ -90,6 +91,11 @@ $('resetphysics').onclick=resetPhysics;
 $('collide').onchange=e=>physicsEvent('Colisões aproximadas '+(e.target.checked?'ligadas':'desligadas'));
 $('windforce').oninput=e=>$('windvalue').textContent=e.target.value;
 $('windforce').onchange=e=>physicsEvent('Vento eixo X: '+e.target.value);
+$('gravitystrength').oninput=e=>$('gravityvalue').textContent=e.target.value;
+$('gravitystrength').onchange=e=>physicsEvent('Gravidade vertical: '+e.target.value+' (negativa sobe)');
+$('fieldstrength').oninput=e=>$('fieldvalue').textContent=e.target.value;
+$('fieldstrength').onchange=e=>physicsEvent('Campo central: '+e.target.value+' (positivo atrai, negativo repele)');
+$('fieldorbs').onchange=e=>physicsEvent('Campo nas esferas '+(e.target.checked?'ligado':'desligado'));
 $('physicsspeed').onchange=e=>physicsEvent('Tempo físico: '+e.target.value+'×');
 $('stepphysics').onclick=()=>{if(preview){physicsEvent('Retorne à sala ao vivo para avançar a física');return;}$('physicsspeed').value='0';stepRequested=true;physicsEvent('Avanço físico manual de 1/60 s');};
 let frozen=0,lastT=0;
@@ -105,7 +111,7 @@ function frame(ms){
  if(!preview){
   const elapsed=stepRequested?1/60:dt*(Number($('physicsspeed').value)||0);
   stepRequested=false;
-  if(elapsed>0)physicsContacts=C.stepWorld(entries.filter(e=>e.body),elapsed,{collisions:$('collide').checked,held:grab?.body});
+  if(elapsed>0)physicsContacts=C.stepWorld(entries.filter(e=>e.body),elapsed,{collisions:$('collide').checked,held:grab?.body,gravityStrength:+$('gravitystrength').value});
  }
  const a=entries.map(e=>{const draw=object(physicalView(e),t);
   if(!preview)pickables.push({draw,key:e.key,original:e.original,orb:e.orb});
