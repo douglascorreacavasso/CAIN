@@ -216,6 +216,44 @@ function compareCombination(objects,parts,obs){
  const improvement=round(candidate.retention-Math.max(baseline.retention,...components.map(c=>c.retention)));
  return {objective:'preservação de distâncias relativas',baseline,components,candidate,reward,improvement,better:improvement>.005};
 }
+// Ordered, parameterized tools. Every operation is constrained to a finite vocabulary.
+// All trials start from the same validated geometry, with a fixed simulation horizon.
+const SEQUENCE_OBJECTIVES=Object.freeze(['forma','estabilidade','deslocamento']);
+const SEQUENCE_DELAYS=Object.freeze([10,20,30]),SEQUENCE_GAINS=Object.freeze([.5,1,1.5]);
+function validSequence(plan){
+ return !!plan&&TOOLS.slice(1).includes(plan.first)&&TOOLS.slice(1).includes(plan.second)&&SEQUENCE_DELAYS.includes(plan.delay)&&SEQUENCE_GAINS.includes(plan.gain);
+}
+function sequenceId(p){return [p.first,p.second,p.delay,p.gain].join('|');}
+function sequenceImpulse(body,action,gain){
+ const probe={...body,vx:0,vy:0,vz:0};toolImpulse(probe,action);
+ return throwBody(body,{x:probe.vx*gain,y:probe.vy*gain,z:probe.vz*gain});
+}
+function sequenceTrial(objects,plan,obs={},variant='sequence'){
+ if(!validSequence(plan)||!['sequence','baseline','first','second','parallel'].includes(variant))throw Error('Plano inválido');
+ const original=validate({objects}).objects,bodies=original.map(physicalBody);
+ const entries=bodies.map(body=>({body,gravity:!!obs.gravityObjects,wind:num(obs.windX),field:num(obs.fieldStrength)}));
+ if(variant==='sequence'||variant==='first')for(const b of bodies)sequenceImpulse(b,plan.first,plan.gain);
+ if(variant==='parallel')for(const b of bodies){
+  const a={...b},c={...b};sequenceImpulse(a,plan.first,plan.gain);sequenceImpulse(c,plan.second,plan.gain);
+  throwBody(b,{x:a.vx+c.vx,y:a.vy+c.vy,z:a.vz+c.vz});
+ }
+ let contacts=0;
+ for(let i=0;i<45;i++){
+  if(i===plan.delay&&(variant==='sequence'||variant==='second'))for(const b of bodies)sequenceImpulse(b,plan.second,plan.gain);
+  contacts+=stepWorld(entries,1/60,{collisions:!!obs.collisions,gravityStrength:num(obs.gravityStrength,9.8)});
+ }
+ const round=x=>Math.round(x*10000)/10000;
+ const retention=geometryRetention(original,bodies),speed=bodies.reduce((s,b)=>s+Math.hypot(b.vx,b.vy,b.vz),0)/bodies.length;
+ const displacement=bodies.reduce((s,b,i)=>s+Math.hypot(b.x-original[i].x,b.y-original[i].y,b.z-original[i].z),0)/bodies.length;
+ return {variant,steps:45,retention:round(retention),meanSpeed:round(speed),meanDisplacement:round(displacement),contacts,
+ scores:{forma:round(retention),estabilidade:round(.5*retention+.5*(1-clamp(speed/12,0,1))),deslocamento:round(.5*retention+.5*clamp(displacement/8,0,1))}};
+}
+function compareSequence(objects,plan,obs,objective='forma'){
+ if(!SEQUENCE_OBJECTIVES.includes(objective))throw Error('Objetivo inválido');
+ const baseline=sequenceTrial(objects,plan,obs,'baseline'),first=sequenceTrial(objects,plan,obs,'first'),second=sequenceTrial(objects,plan,obs,'second'),parallel=sequenceTrial(objects,plan,obs,'parallel'),candidate=sequenceTrial(objects,plan,obs);
+ const improvement=Math.round((candidate.scores[objective]-Math.max(...[baseline,first,second,parallel].map(x=>x.scores[objective])))*10000)/10000;
+ return {objective,baseline,first,second,parallel,candidate,improvement,better:improvement>.005};
+}
 function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
  let before=s.objects.length,trace=d.auditLive,prior=trace?spatial(s.objects):null;
  s.objects=(v.action==='replace'?[]:s.objects).concat(v.objects).slice(-DNA.maxObjects);s.cycle++;
@@ -224,5 +262,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,geometryRetention,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
