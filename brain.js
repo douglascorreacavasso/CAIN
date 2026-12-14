@@ -365,6 +365,34 @@ function recordCuriosity(s,item,creation){
  edge(b,strategy,creation,accepted?'descobriu':'rejeitou hipótese');
  for(const trial of t.trials){const id=node(b,'operator:curiosity:'+trial.layout,'Operador · '+trial.layout,'recipe');edge(b,strategy,id,trial.eligible?'hipótese elegível':'hipótese rejeitada');if(accepted&&trial.key===t.selected)edge(b,id,creation,'adotado');}
 }
+
+function functionStats(s,context){
+ const b=brain(s),raw=b.functional?.[context];if(!raw||typeof raw!=='object')return [];
+ const rows=[];for(const kind of C.FUNCTION_PLANS)for(const goal of C.FUNCTION_GOALS){
+  const v=raw[kind+'|'+goal];if(!v||!Number.isSafeInteger(v.n)||v.n<1||v.n>1000000||!Number.isSafeInteger(v.wins)||v.wins<0||v.wins>v.n||!Number.isFinite(v.mean)||Math.abs(v.mean)>1)continue;
+  rows.push({kind,goal,n:v.n,wins:v.wins,mean:v.mean,promoted:v.n>=3&&v.wins/v.n>=2/3&&v.mean>.025});
+ }
+ return rows;
+}
+function chooseFunction(s,objects,materialMode,r=Math.random){
+ const context=C.functionContext(objects,materialMode),rows=functionStats(s,context),pairs=C.FUNCTION_PLANS.flatMap(kind=>C.FUNCTION_GOALS.map(goal=>({kind,goal})));
+ const score=p=>{const v=rows.find(x=>x.kind===p.kind&&x.goal===p.goal);return v?v.mean+.2/Math.sqrt(v.n+1):.35;};
+ const explore=r()<.3,pick=explore?pairs[Math.floor(r()*pairs.length)]:pairs.slice().sort((a,b)=>score(b)-score(a))[0];
+ return {...pick,context,policy:explore?'exploração':'ganho observado + incerteza'};
+}
+function learnFunction(s,item,decision,trial){
+ if(!item||item!==s.last||!item.audit||item.audit.functionalExperiment||!decision||!C.FUNCTION_PLANS.includes(decision.kind)||!C.FUNCTION_GOALS.includes(decision.goal)||trial?.version!==1||trial.skipped||trial.kind!==decision.kind||trial.context!==decision.context||!/^bench1\|3D\|(uniforme|variado)\|(2-4|5-8|9-12)$/.test(decision.context)||!Array.isArray(trial.evaluations)||trial.evaluations.length!==3||new Set(trial.evaluations.map(x=>x.seed)).size!==3||trial.evaluations.some(x=>!Number.isInteger(x.seed)||x.seed<0||x.seed>4294967295))return false;
+ const metric=decision.goal==='transmissao'?'transmission':'stability',values=trial.evaluations.map(e=>e[metric]);if(values.some(x=>!Number.isFinite(x)||Math.abs(x)>1))return false;
+ const b=brain(s),key=decision.kind+'|'+decision.goal,all=b.functional||(b.functional={}),bucket=all[decision.context]||(all[decision.context]={});
+ const gain=values.reduce((a,b)=>a+b,0)/values.length,won=values.every(x=>x>.025);
+ const old=functionStats(s,decision.context).find(x=>x.kind===decision.kind&&x.goal===decision.goal);
+ const v=bucket[key]={n:old?.n||0,wins:old?.wins||0,mean:old?.mean||0};
+ if(v.n<1000000){v.n++;v.wins+=won?1:0;v.mean+=(gain-v.mean)/v.n;}
+ const status=functionStats(s,decision.context).find(x=>x.kind===decision.kind&&x.goal===decision.goal);
+ item.audit.functionalExperiment={decision,trial,gain,won,validated:status,applied:false};
+ const strategy=node(b,'strategy:function-bench','Bancada funcional causal','strategy'),op=node(b,'function-plan:'+decision.kind,'Mecanismo · '+decision.kind,'recipe'),goal=node(b,'function-goal:'+decision.goal,'Função · '+decision.goal,'concept');
+ edge(b,strategy,op,'experimentou');edge(b,op,goal,'ganho causal medido',gain);edge(b,op,goal,won?'efeito consistente':'efeito insuficiente');if(b.last?.creation){edge(b,b.last.creation,op,'ensaiado com');edge(b,b.last.creation,goal,won?'demonstrou no ensaio':'não demonstrou no ensaio');}trim(b);return true;
+}
 function recordObjectLifecycle(b,item,creation){
  const lifecycle=item.audit?.objectLifecycle;if(!lifecycle)return;
  const experiment=item.audit.reuse,ids=[];
@@ -401,5 +429,5 @@ function shareRegions(sender,receiver,senderId){
 }
 function recordExploration(s,id){if(!/^[012-]+,[012-]+,[012-]+$/.test(id)||!id.split(',').every(k=>['-1','0','1'].includes(k)))return false;const b=brain(s),v=b.explorationVisits||(b.explorationVisits={});v[id]=Math.min(1000000,(v[id]||0)+1);const n=node(b,'region:'+id,'Região '+id,'input'),m=node(b,'strategy:explore','Exploração espacial','strategy');edge(b,m,n,'visitou');trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;brain(copy).behavior={};return copy;}
-const api={curiosityStats,sourceId,recallDecision,observeVisual,behaviorProfile,chooseRegion,learnRegion,shareRegions,maxColdNodes,maxColdEdges,recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
+const api={functionStats,chooseFunction,learnFunction,curiosityStats,sourceId,recallDecision,observeVisual,behaviorProfile,chooseRegion,learnRegion,shareRegions,maxColdNodes,maxColdEdges,recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);
