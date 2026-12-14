@@ -223,15 +223,25 @@ function collideBodies(bodies,held=null){
 // Distance constraints: point joints with no angular constraint or rigid mesh.
 const MAX_LINKS=240;
 function makeLink(a,b,mode='barra'){
- if(!a||!b||a===b||!['barra','flexivel'].includes(mode))return null;
+ if(!a||!b||a===b||!['barra','flexivel','motor'].includes(mode))return null;
  const rest=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);
  if(!Number.isFinite(rest)||rest<.05)return null;
- return {a,b,rest,mode};
+ return {a,b,rest,mode,...(mode==='motor'?{phase:0,target:rest}: {})};
 }
-function linkError(link){return Math.abs(Math.hypot(link.b.x-link.a.x,link.b.y-link.a.y,link.b.z-link.a.z)-link.rest);}
+function linkTarget(l){return l.mode==='motor'?clamp(num(l.target,l.rest),.05,18):l.rest;}
+function linkError(link){return Math.abs(Math.hypot(link.b.x-link.a.x,link.b.y-link.a.y,link.b.z-link.a.z)-linkTarget(link));}
+// Linear actuator: bounded oscillation of the desired length, not a rotational joint.
+function advanceMotors(links,dt,settings={}){
+ if(!settings.enabled)return;
+ const frequency=clamp(num(settings.frequency,.6),.1,2),amplitude=clamp(num(settings.amplitude,.25),0,.45);
+ for(const l of links)if(l.mode==='motor'){
+  l.phase=(num(l.phase)+2*Math.PI*frequency*dt)%(2*Math.PI);
+  l.target=Math.max(.05,l.rest*(1+amplitude*Math.sin(l.phase)));
+ }
+}
 function solveLinks(links,held=null){
  for(const l of links.slice(0,MAX_LINKS)){
-  const {a,b,rest}=l;
+  const {a,b}=l,rest=linkTarget(l);
   let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,dist=Math.hypot(dx,dy,dz);
   if(!Number.isFinite(dist)||!Number.isFinite(rest)||rest<.05)continue;
   if(dist<1e-8){dx=1;dy=0;dz=0;}else{dx/=dist;dy/=dist;dz/=dist;}
@@ -323,6 +333,7 @@ function stepWorld(entries,dt,options={}){
  for(let i=0;i<steps;i++){
   for(const e of entries)if(e.body!==options.held)stepBody(e.body,h,e.gravity,e.wind||0,{gravityStrength:options.gravityStrength,field:e.field||0});
   if(options.collisions)contacts+=collideBodies(entries.map(e=>e.body),options.held);
+  advanceMotors(links,h,options.motors);
   for(let j=0;j<4&&links.length;j++)solveLinks(links,options.held);
  }
  return contacts;
@@ -431,5 +442,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkError,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);

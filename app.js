@@ -56,12 +56,12 @@ function physicalView(e){
 }
 function senseRoom(){
  const samples=agents.flatMap(g=>g.state.objects.map(o=>{const b=physicsBodies.get(o);return {x:b?.x??o.x,y:b?.y??o.y,z:b?.z??o.z,ox:o.x,oy:o.y,oz:o.z,size:o.size};}));
- return {...C.observeRoom(samples,{gravityObjects:$('gravityobjects').checked,gravityOrbs:$('gravityorbs').checked,entities:agents.length,dimension:roomDimension}),collisions:$('collide').checked,contactsLastStep:physicsContacts,windX:+$('windforce').value,gravityStrength:+$('gravitystrength').value,fieldStrength:+$('fieldstrength').value,fieldOrbs:$('fieldorbs').checked,physicsSpeed:+$('physicsspeed').value,materialMode:$('materialmode').value,links:physicsLinks.length,cainLinks:physicsLinks.filter(l=>l.origin==='CAIN').length,meanLinkError:physicsLinks.length?physicsLinks.reduce((n,l)=>n+C.linkError(l),0)/physicsLinks.length:0};
+ return {...C.observeRoom(samples,{gravityObjects:$('gravityobjects').checked,gravityOrbs:$('gravityorbs').checked,entities:agents.length,dimension:roomDimension}),collisions:$('collide').checked,contactsLastStep:physicsContacts,windX:+$('windforce').value,gravityStrength:+$('gravitystrength').value,fieldStrength:+$('fieldstrength').value,fieldOrbs:$('fieldorbs').checked,physicsSpeed:+$('physicsspeed').value,materialMode:$('materialmode').value,links:physicsLinks.length,cainLinks:physicsLinks.filter(l=>l.origin==='CAIN').length,motorLinks:physicsLinks.filter(l=>l.mode==='motor').length,motorsEnabled:$('motorsenabled').checked,motorFrequency:+$('motorfreq').value,motorAmplitude:+$('motoramp').value,meanLinkError:physicsLinks.length?physicsLinks.reduce((n,l)=>n+C.linkError(l),0)/physicsLinks.length:0};
 }
 function samePhysics(a,b){return ['gravityObjects','gravityStrength','windX','fieldStrength','collisions','materialMode'].every(k=>a[k]===b[k]);}
 function showPerception(){
  const structures=B.structureStats(s,senseRoom());$('structurestatus').textContent='Estratégias estruturais: '+structures.filter(x=>x.n).length+'/5 · '+structures.filter(x=>x.promoted).length+' validadas · '+structures.filter(x=>x.n).map(x=>x.kind+' '+x.n+' (Δ '+x.mean.toFixed(3)+')').join(' · ');
- $('linkstatus').textContent=physicsLinks.length+' / '+C.MAX_LINKS+' conexões · erro médio '+(physicsLinks.length?physicsLinks.reduce((n,l)=>n+C.linkError(l),0)/physicsLinks.length:0).toFixed(3)+(linkStart?' · selecione o segundo objeto':'');
+ $('linkstatus').textContent=physicsLinks.length+' / '+C.MAX_LINKS+' conexões · erro médio '+(physicsLinks.length?physicsLinks.reduce((n,l)=>n+C.linkError(l),0)/physicsLinks.length:0).toFixed(3)+' · '+physicsLinks.filter(l=>l.mode==='motor').length+' motores'+(linkStart?' · selecione o segundo objeto':'');
  const genomes=B.genomeStats(s);$('genomestatus').textContent='Receitas (métrica v2): '+genomes.length+'/32 · '+genomes.filter(x=>x.promoted).length+' validadas · '+genomes.reduce((n,x)=>n+x.n,0)+' ensaios retidos na dimensão atual';
  const o=senseRoom();$('perceptionstatus').textContent=o.count+' objetos · '+o.floorCount+' no piso · '+o.movedCount+' deslocados · centro '+Math.round(o.centerFraction*100)+'% · '+(o.gravityObjects?'gravidade ligada':'gravidade desligada')+' · '+o.contactsLastStep+' contatos no último passo · vento X '+o.windX+' · gravidade '+o.gravityStrength+' · campo '+o.fieldStrength+' · materiais '+o.materialMode;
  const m=s.brain?.layoutMemory||{},stats=m[B.layoutContext(o)]||{};
@@ -74,7 +74,7 @@ $('learnspace').onchange=()=>{markSave();showPerception();};
  $('toollearn').onchange=()=>{if(!$('toollearn').checked)$('toolapply').checked=false;$('toolapply').disabled=!$('toollearn').checked;$('toolcombine').disabled=!$('toollearn').checked;$('toolsequence').disabled=!$('toollearn').checked;markSave();};$('toolapply').onchange=markSave;$('toolcombine').onchange=markSave;$('toolsequence').onchange=markSave;$('sequenceobjective').onchange=markSave;$('geoevolve').onchange=markSave;
 setInterval(()=>{if(ready)showPerception();},800);
 function physicsEvent(text){physicsEvents.push({at:new Date().toISOString(),text});physicsEvents=physicsEvents.slice(-120);$('physicsstatus').textContent=text+' · intervenção do observador';markSave();}
-function resetPhysics(){physicsLinks=[];linkStart=null;$('linkmode').checked=false;physicsBodies=new WeakMap();orbBodies=new Map();grab=null;$('gravityobjects').checked=false;$('gravityorbs').checked=false;$('collide').checked=false;$('windforce').value=0;$('windvalue').textContent='0';$('gravitystrength').value='9.8';$('gravityvalue').textContent='9.8';$('fieldstrength').value='0';$('fieldvalue').textContent='0';$('fieldorbs').checked=false;$('materialmode').value='uniforme';$('physicsspeed').value='1';physicsContacts=0;stepRequested=false;physicsEvent('Posições originais restauradas');}
+function resetPhysics(){ $('motorsenabled').checked=false;$('motorfreq').value='.6';$('motoramp').value='.25';$('motorfreqvalue').textContent='0.6';$('motorampvalue').textContent='25%';physicsLinks=[];linkStart=null;$('linkmode').checked=false;physicsBodies=new WeakMap();orbBodies=new Map();grab=null;$('gravityobjects').checked=false;$('gravityorbs').checked=false;$('collide').checked=false;$('windforce').value=0;$('windvalue').textContent='0';$('gravitystrength').value='9.8';$('gravityvalue').textContent='9.8';$('fieldstrength').value='0';$('fieldvalue').textContent='0';$('fieldorbs').checked=false;$('materialmode').value='uniforme';$('physicsspeed').value='1';physicsContacts=0;stepRequested=false;physicsEvent('Posições originais restauradas');}
 function worldDelta(dx,dy,scale){
  const u=dx/Math.max(scale,.1),v=-dy/Math.max(scale,.1);
  if(s.dimension===2)return {x:u,y:v,z:0};
@@ -117,6 +117,9 @@ $('connectlatest').onclick=()=>{
  physicsEvent('Rede automática do observador: '+added+' conexões na criação recente');
 };
 $('structurelearn').onchange=()=>{if(!$('structurelearn').checked)$('structureapply').checked=false;$('structureapply').disabled=!$('structurelearn').checked;markSave();};$('structureapply').onchange=markSave;
+$('motorsenabled').onchange=e=>physicsEvent('Motores lineares '+(e.target.checked?'ligados':'pausados'));
+$('motorfreq').oninput=e=>$('motorfreqvalue').textContent=e.target.value;$('motorfreq').onchange=e=>physicsEvent('Frequência dos motores: '+e.target.value+' Hz');
+$('motoramp').oninput=e=>$('motorampvalue').textContent=Math.round(+e.target.value*100)+'%';$('motoramp').onchange=e=>physicsEvent('Amplitude dos motores: '+Math.round(+e.target.value*100)+'%');
 $('clearlinks').onclick=()=>{physicsLinks=[];linkStart=null;physicsEvent('Conexões removidas; posições físicas mantidas');};
 function beginGrab(e){
  if(preview||!$('grabmode').checked)return false;
@@ -160,8 +163,8 @@ function frame(ms){
   stepRequested=false;
   const liveBodies=new Set(entries.filter(e=>e.body).map(e=>e.body));
   physicsLinks=physicsLinks.filter(l=>liveBodies.has(l.a)&&liveBodies.has(l.b));if(linkStart&&!liveBodies.has(linkStart))linkStart=null;
-  if(elapsed>0)physicsContacts=C.stepWorld(entries.filter(e=>e.body),elapsed,{collisions:$('collide').checked,held:grab?.body,gravityStrength:+$('gravitystrength').value,links:physicsLinks});
-  for(const l of physicsLinks){const a=project(l.a.x,l.a.y,l.a.z),b=project(l.b.x,l.b.y,l.b.z);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=l.origin==='CAIN'?'#a98affcc':l.mode==='flexivel'?'#f5bf62aa':'#67e4f4bb';ctx.lineWidth=2;ctx.stroke();}
+  if(elapsed>0)physicsContacts=C.stepWorld(entries.filter(e=>e.body),elapsed,{collisions:$('collide').checked,held:grab?.body,gravityStrength:+$('gravitystrength').value,links:physicsLinks,motors:{enabled:$('motorsenabled').checked,frequency:+$('motorfreq').value,amplitude:+$('motoramp').value}});
+  for(const l of physicsLinks){const a=project(l.a.x,l.a.y,l.a.z),b=project(l.b.x,l.b.y,l.b.z);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=l.origin==='CAIN'?'#a98affcc':l.mode==='motor'?'#ff769acc':l.mode==='flexivel'?'#f5bf62aa':'#67e4f4bb';ctx.lineWidth=l.mode==='motor'?3:2;ctx.stroke();}
   if(linkStart){const p=project(linkStart.x,linkStart.y,linkStart.z);ctx.beginPath();ctx.arc(p[0],p[1],Math.max(8,linkStart.r*p[3]+4),0,Math.PI*2);ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.stroke();}
  }
  const a=entries.map(e=>{const draw=object(physicalView(e),t);
