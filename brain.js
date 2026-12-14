@@ -251,9 +251,36 @@ function learnGenome(s,d,trial){
  for(const k of [d.genome.a,d.genome.b])edge(b,node(b,'recipe:'+k,k,'recipe'),p,'combinou');
  const e=node(b,'geometry:'+d.context,'avaliação geométrica '+d.context,'strategy');edge(b,p,e,'resultado geométrico',gain);trim(b);return true;
 }
+// Separate structural experience; observations of an existing room do not imply intent.
+function structureContext(obs){return toolContext(obs)+'|'+(obs.dimension===2?'2D':'3D');}
+function structureStats(s,obs){
+ const bucket=brain(s).structureMemory?.[structureContext(obs)]||{};
+ return C.STRUCTURES.map(kind=>{
+  const v=bucket[kind]||{},n=Number.isSafeInteger(v.n)&&v.n>=0?v.n:0,wins=Number.isSafeInteger(v.wins)&&v.wins>=0&&v.wins<=n?v.wins:0,mean=Number.isFinite(v.mean)?clip(v.mean,-1,1):0;
+  return {kind,n,wins,mean,promoted:kind!=='livre'&&n>=3&&wins/n>=.6&&mean>.015};
+ });
+}
+function chooseStructure(s,obs,r=Math.random){
+ const stats=structureStats(s,obs),untested=stats.filter(x=>!x.n),roll=r(),epsilon=clip(.2+s.impulse*.4,.2,.6);
+ const promising=stats.filter(x=>x.n<3&&x.wins>0),best=Math.max(...stats.map(x=>x.mean));
+ const pool=untested.length?untested:promising.length&&roll>.4?promising:roll<epsilon?stats:stats.filter(x=>x.mean===best);
+ const choice=pool[Math.min(pool.length-1,Math.floor(r()*pool.length))];
+ return {context:structureContext(obs),kind:choice.kind,roll,epsilon,policy:untested.length?'exploração inicial':promising.includes(choice)?'reavaliação':'exploração ou preferência medida',scores:stats};
+}
+function learnStructure(s,d,trial){
+ if(!d||!C.STRUCTURES.includes(d.kind)||!/^g[+0-]\|v[+0-]\|c[+0-]\|[01](?:\|m)?\|(2D|3D)$/.test(d.context)||trial?.kind!==d.kind||!Array.isArray(trial.evaluations)||trial.evaluations.length!==2||new Set(trial.evaluations.map(x=>x?.seed)).size!==2||!Number.isFinite(trial.improvement))return false;
+ const b=brain(s),mem=b.structureMemory||(b.structureMemory={}),bucket=mem[d.context]||(mem[d.context]={});
+ let v=bucket[d.kind];if(!v||!Number.isSafeInteger(v.n)||v.n<0||!Number.isSafeInteger(v.wins)||v.wins<0||v.wins>v.n||!Number.isFinite(v.mean))v=bucket[d.kind]={n:0,wins:0,mean:0,recent:[]};
+ if(!Array.isArray(v.recent))v.recent=[];
+ const key=trial.evaluations.map(x=>x.seed).sort((a,b)=>a-b).join(',');
+ if(v.recent.includes(key))return false;v.recent=[...v.recent,key].slice(-64);
+ const gain=clip(trial.improvement,-1,1);if(v.n<1000000){v.n++;if(trial.better)v.wins++;v.mean=clip(v.mean+(gain-v.mean)/v.n,-1,1);}
+ const p=node(b,'structure:'+d.kind,d.kind,'strategy'),e=node(b,'structure-context:'+d.context,d.context,'input');
+ edge(b,e,p,'resultado estrutural',gain);trim(b);return true;
+}
 function recipeLearn(b,k,reward){if(!C.RECIPES.includes(k))return;const stats=b.recipeStats||(b.recipeStats={});const a=stats[k]||(stats[k]={n:0,mean:0});a.n++;a.mean=clip(a.mean+(reward-a.mean)*.08,-1,1);}
 function commit(s,result,d,engine,simulation=false){let history=s.archive.slice(-12),item=C.commit(s,result,d,engine),b=brain(s);item.novelty=structuralNovelty(item.signatures,history);if(!simulation)delete b.pinnedLive;b.experience++;if(simulation)b.simulated++;let m=node(b,'mode:'+d.mode,d.mode,'strategy'), c=node(b,'creation:'+b.experience,item.title,'creation');edge(b,m,c,'gerou');if(d.offered||d.source){let a=d.offered||d.source,i=node(b,sourceId(a),a.name,'input');edge(b,i,c,item.source?'utilizado':'ignorado');if(item.source)edge(b,i,m,'inspirou');}for(let k of new Set(result.objects.map(o=>o.kind))){let n=node(b,'shape:'+k,k,'shape');edge(b,m,n,'combinou');edge(b,c,n,'contém');}let x=d.features||features(s,d);b.counts[d.mode]++;let reward=(item.novelty-.5)*.8-.15*(s.archive.slice(-5,-1).filter(a=>a.mode===d.mode).length/4);learn(b,d.mode,x,reward,.035);if(item.recipe){const rec=node(b,'recipe:'+item.recipe,item.recipe,'recipe');edge(b,m,rec,'escolheu');edge(b,rec,c,'compôs');recipeLearn(b,item.recipe,reward);}b.last={recipe:item.recipe,mode:d.mode,x,creation:c,source:item.source&&d.source?sourceId(d.source):null};trim(b);return item;}
 function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;return copy;}
-const api={brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
+const api={brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);
