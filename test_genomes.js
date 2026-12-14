@@ -1,17 +1,32 @@
 const assert=require('node:assert/strict'),C=require('./core'),B=require('./brain');
 const s=C.state(),r=C.rng(1749);
-let wins=0;
+const objects=[{kind:'sphere',x:0,y:0,z:0,size:.5},{kind:'cube',x:2,y:0,z:0,size:.5},{kind:'sphere',x:0,y:2,z:0,size:.5}];
+const descriptor=C.shapeDescriptor(objects,3),translated=C.shapeDescriptor(objects.map(o=>({...o,x:o.x+1,y:o.y-2,z:o.z+1,color:'#00ff00'})),3);
+assert.equal(C.shapeDistance(descriptor,translated),0);
+assert.equal(C.shapeDistance(descriptor,C.shapeDescriptor(objects.map(o=>({...o,x:-o.y,y:o.x})),3)),0);
+assert.equal(C.shapeDistance(descriptor,C.shapeDescriptor(objects,2)),null);
+assert(C.shapeDescriptor(objects.map(o=>({...o,x:0,y:0,z:0})),3).clearance<descriptor.clearance);
+let wins=0,seedWins=0;
 for(let i=0;i<300;i++){
  s.dimension=i%2?2:3;
  const d=B.decide(s,r),base=C.procedural(s,d),original=JSON.stringify(base),gen=B.chooseGenome(s,r),q=B.compareGenome(s,d,gen,base);
  assert(C.validGenome(gen.genome,s.dimension));assert(q.result.objects.length<=40);
  assert(q.result.objects.every(o=>['x','y','z'].every(k=>Number.isFinite(o[k])&&Math.abs(o[k])<=4.20000001)));
  assert(q.trial.improvement>=-1&&q.trial.improvement<=1);assert.equal(JSON.stringify(base),original);
- assert(B.learnGenome(s,gen,q.trial));if(q.trial.better)wins++;
+ assert.equal(new Set(q.trial.evaluations.map(x=>x.seed)).size,3);
+ assert(B.learnGenome(s,gen,q.trial));assert.equal(B.learnGenome(s,gen,q.trial),false);
+ if(q.trial.better)wins++;seedWins+=q.trial.evaluations.filter(x=>x.better).length;
+ d.auditLive={agentId:1,worldOtherCount:0,worldBefore:s.objects.length};
  B.commit(s,q.trial.better?q.result:base,d,'test');assert(B.genomeStats(s).length<=32);
+ assert(C.validDescriptor(s.last.shapeDescriptor,s.dimension));
 }
 assert.equal(s.brain.feedback,0);assert.equal(JSON.stringify(B.genomeStats(B.fork(s))),JSON.stringify(B.genomeStats(s)));
-const a=C.state(),g=B.chooseGenome(a,r);assert.equal(B.learnGenome(a,{...g,id:'__proto__'},{improvement:1}),false);
-for(let i=0;i<3;i++)B.learnGenome(a,g,{improvement:.02});assert(B.genomeStats(a)[0].promoted);
+const a=C.state(),g=B.chooseGenome(a,r);
+const fixture=seed=>({metricVersion:2,evaluations:[0,1,2].map(i=>({seed:seed+i,improvement:.02}))});
+assert.equal(B.learnGenome(a,{...g,id:'__proto__'},fixture(1)),false);
+assert(B.learnGenome(a,g,fixture(1)));assert(!B.genomeStats(a)[0].promoted);assert.equal(B.learnGenome(a,g,fixture(1)),false);
+assert(B.learnGenome(a,g,fixture(4)));assert(B.genomeStats(a)[0].promoted);
+a.brain.genomeMemory['3D']={legacy:{genome:g.genome,n:999,wins:999,mean:1}};
+assert.equal(B.genomeStats(a).length,1);assert.equal(a.brain.genomeMemory['3D'].legacy.n,999);
 a.dimension=2;assert.equal(B.genomeStats(a).length,0);
-console.log(JSON.stringify({cycles:300,geometryEvaluations:1200,wins,retained:Object.values(s.brain.genomeMemory).reduce((n,v)=>n+Object.keys(v).length,0),promoted:Object.values(s.brain.genomeMemory).flatMap(v=>Object.values(v)).filter(v=>v.n>=3&&v.wins/v.n>=.6&&v.mean>.01).length,passed:true}));
+console.log(JSON.stringify({cycles:300,seedTrials:900,geometryEvaluations:3600,wins,seedWins,retained:Object.values(s.brain.genomeMemory).reduce((n,v)=>n+Object.keys(v).length,0),promoted:Object.values(s.brain.genomeMemory).flatMap(v=>Object.values(v)).filter(v=>v.n>=6&&v.wins/v.n>=.6&&v.mean>.01).length,passed:true}));

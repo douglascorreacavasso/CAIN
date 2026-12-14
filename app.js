@@ -58,7 +58,7 @@ function senseRoom(){
  return {...C.observeRoom(samples,{gravityObjects:$('gravityobjects').checked,gravityOrbs:$('gravityorbs').checked,entities:agents.length,dimension:roomDimension}),collisions:$('collide').checked,contactsLastStep:physicsContacts,windX:+$('windforce').value,gravityStrength:+$('gravitystrength').value,fieldStrength:+$('fieldstrength').value,fieldOrbs:$('fieldorbs').checked,physicsSpeed:+$('physicsspeed').value};
 }
 function showPerception(){
- const genomes=B.genomeStats(s);$('genomestatus').textContent='Receitas experimentais retidas: '+genomes.length+'/32 · '+genomes.filter(x=>x.promoted).length+' validadas na dimensão atual';
+ const genomes=B.genomeStats(s);$('genomestatus').textContent='Receitas (métrica v2): '+genomes.length+'/32 · '+genomes.filter(x=>x.promoted).length+' validadas · '+genomes.reduce((n,x)=>n+x.n,0)+' ensaios retidos na dimensão atual';
  const o=senseRoom();$('perceptionstatus').textContent=o.count+' objetos · '+o.floorCount+' no piso · '+o.movedCount+' deslocados · centro '+Math.round(o.centerFraction*100)+'% · '+(o.gravityObjects?'gravidade ligada':'gravidade desligada')+' · '+o.contactsLastStep+' contatos no último passo · vento X '+o.windX+' · gravidade '+o.gravityStrength+' · campo '+o.fieldStrength;
  const m=s.brain?.layoutMemory||{},stats=m[B.layoutContext(o)]||{};
  const seq=B.sequenceStats(s,o,$('sequenceobjective').value);$('sequencestatus').textContent='Planos retidos: '+seq.length+'/24 · '+seq.filter(x=>x.promoted).length+' validados no objetivo atual';

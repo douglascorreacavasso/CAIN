@@ -182,7 +182,7 @@ function learnSequence(s,d,trial){
  return true;
 }
 // Separate geometry search memory; no synthetic human preferences.
-function genomeContext(s){return s.dimension===2?'2D':'3D';}
+function genomeContext(s){return (s.dimension===2?'2D':'3D')+':v2';}
 function genomeMemory(s){
  const b=brain(s);
  if(!b.genomeMemory||typeof b.genomeMemory!=='object'||Array.isArray(b.genomeMemory))b.genomeMemory={};
@@ -190,13 +190,15 @@ function genomeMemory(s){
 }
 function genomeStats(s){
  const bucket=genomeMemory(s)[genomeContext(s)]||{};
- return Object.values(bucket).filter(v=>v&&C.validGenome(v.genome,s.dimension)&&Number.isSafeInteger(v.n)&&v.n>0&&Number.isSafeInteger(v.wins)&&v.wins>=0&&v.wins<=v.n&&Number.isFinite(v.mean)).map(v=>({...v,genome:{...v.genome},promoted:v.n>=3&&v.wins/v.n>=.6&&v.mean>.01}));
+ return Object.values(bucket).filter(v=>v&&C.validGenome(v.genome,s.dimension)&&Number.isSafeInteger(v.n)&&v.n>0&&Number.isSafeInteger(v.wins)&&v.wins>=0&&v.wins<=v.n&&Number.isFinite(v.mean)).map(v=>({...v,genome:{...v.genome},promoted:v.n>=6&&v.wins/v.n>=.6&&v.mean>.01}));
 }
 function chooseGenome(s,r=Math.random){
  const stats=genomeStats(s),pick=a=>a[Math.min(a.length-1,Math.floor(r()*a.length))],axes=C.GEOMETRY_AXES.filter(k=>s.dimension!==2||k!=='z');
  const elite=stats.filter(v=>v.promoted).sort((a,b)=>b.mean-a.mean),roll=r();
  let genome,policy;
- if(elite.length&&roll>.7){genome={...pick(elite.slice(0,3)).genome};policy='reutilização';}
+ const promising=stats.filter(v=>v.n<6&&v.wins>0&&v.mean>0).sort((a,b)=>b.mean-a.mean);
+ if(promising.length&&roll>.45){genome={...pick(promising.slice(0,3)).genome};policy='revalidação em novas sementes';}
+ else if(elite.length&&roll>.7){genome={...pick(elite.slice(0,3)).genome};policy='reutilização';}
  else if(stats.length&&roll>.3){
   genome={...pick(stats.slice().sort((a,b)=>b.mean-a.mean).slice(0,6)).genome};
   const k=pick(['a','b','scale','spacing','axis','mirror']);
@@ -209,22 +211,40 @@ function chooseGenome(s,r=Math.random){
  return {context:genomeContext(s),id:C.genomeId(genome),genome,policy,roll};
 }
 function compareGenome(s,d,decision,baseline){
- const pair=C.geometryPair(s,d,decision.genome);
+ const dimension=s.dimension===2?2:3,history=[];
+ for(const a of s.archive.slice(-12)){
+  if(C.validDescriptor(a.shapeDescriptor,dimension))history.push(a.shapeDescriptor);
+  else if(!a.shapeDescriptor&&Array.isArray(a.preview)&&a.preview.length){try{history.push(C.shapeDescriptor(C.validate({objects:a.preview}).objects,dimension));}catch{}}
+ }
  const score=result=>{
-  const o=C.validate(result).objects,novelty=structuralNovelty(o.map(C.signature),s.archive),clearance=C.geometryClearance(o,s.dimension);
-  return {novelty,clearance,count:o.length,score:.65*novelty+.35*clearance};
+  const o=C.validate(result).objects,descriptor=C.shapeDescriptor(o,dimension);
+  const novelty=history.length?Math.min(...history.map(h=>C.shapeDistance(descriptor,h))):0;
+  return {novelty,clearance:descriptor.clearance,count:o.length,score:.65*novelty+.35*descriptor.clearance};
  };
- const reference=score(baseline),first=score(pair.first),second=score(pair.second),candidate=score(pair.candidate);
- const improvement=candidate.score-Math.max(reference.score,first.score,second.score);
- return {result:pair.candidate,trial:{objective:'novidade geométrica aproximada 65% + separação relativa 35%',reference,first,second,candidate,improvement,better:improvement>.01}};
+ const evaluations=[];let result=null;
+ for(const [index,seed] of [d.seed>>>0,(d.seed^0x85ebca6b)>>>0,(d.seed^0xc2b2ae35)>>>0].entries()){
+  const variant={...d,seed},pair=C.geometryPair(s,variant,decision.genome);
+  const reference=score(index===0?baseline:C.procedural(s,variant)),first=score(pair.first),second=score(pair.second),candidate=score(pair.candidate);
+  const improvement=candidate.score-Math.max(reference.score,first.score,second.score);
+  evaluations.push({seed,reference,first,second,candidate,improvement,better:improvement>.01});
+  if(index===0)result=pair.candidate;
+ }
+ const current=evaluations[0],improvement=evaluations.reduce((n,e)=>n+e.improvement,0)/evaluations.length;
+ return {result,trial:{metricVersion:2,objective:'65% diferença de distribuições geométricas + 35% ausência de sobreposição por objeto',historyCount:history.length,...current,improvement,better:current.better&&improvement>.01&&evaluations.filter(x=>x.better).length>=2,evaluations}};
 }
 function learnGenome(s,d,trial){
- if(!d||d.context!==genomeContext(s)||!C.validGenome(d.genome,s.dimension)||d.id!==C.genomeId(d.genome)||!Number.isFinite(trial?.improvement))return false;
+ if(!d||d.context!==genomeContext(s)||!C.validGenome(d.genome,s.dimension)||d.id!==C.genomeId(d.genome)||trial?.metricVersion!==2||!Array.isArray(trial.evaluations)||trial.evaluations.length!==3||new Set(trial.evaluations.map(x=>x?.seed)).size!==3||trial.evaluations.some(x=>!Number.isInteger(x?.seed)||x.seed<0||x.seed>4294967295||!Number.isFinite(x.improvement)))return false;
  const mem=genomeMemory(s),bucket=mem[d.context]||(mem[d.context]={}),b=brain(s);
+ const replayKey=d.context+'|'+d.id+'|'+trial.evaluations.map(x=>x.seed).sort((a,b)=>a-b).join(',');
+ const recent=Array.isArray(b.genomeRecentTrials)?b.genomeRecentTrials:[];
+ if(recent.includes(replayKey))return false;
  let v=bucket[d.id];
- if(!v||!Number.isSafeInteger(v.n)||v.n<0||!Number.isSafeInteger(v.wins)||v.wins<0||v.wins>v.n||!Number.isFinite(v.mean))v=bucket[d.id]={genome:{...d.genome},n:0,wins:0,mean:0};
- const gain=clip(trial.improvement,-1,1);
- if(v.n<1000000){v.n++;if(gain>.01)v.wins++;v.mean=clip(v.mean+(gain-v.mean)/v.n,-1,1);}
+ if(!v||!Number.isSafeInteger(v.n)||v.n<0||!Number.isSafeInteger(v.wins)||v.wins<0||v.wins>v.n||!Number.isFinite(v.mean))v=bucket[d.id]={genome:{...d.genome},n:0,wins:0,mean:0,seeds:[]};
+ if(!Array.isArray(v.seeds))v.seeds=[];
+ const fresh=trial.evaluations.filter(x=>!v.seeds.includes(x.seed));if(!fresh.length)return false;
+ for(const x of fresh){const gain=clip(x.improvement,-1,1);if(v.n<1000000){v.n++;if(gain>.01)v.wins++;v.mean=clip(v.mean+(gain-v.mean)/v.n,-1,1);}v.seeds.push(x.seed);}
+ v.seeds=v.seeds.slice(-64);b.genomeRecentTrials=[...recent,replayKey].slice(-128);
+ const gain=fresh.reduce((n,x)=>n+clip(x.improvement,-1,1),0)/fresh.length;
  const ids=Object.keys(bucket);
  if(ids.length>32){const q=k=>Number.isFinite(bucket[k]?.mean)?bucket[k].mean+.003*Math.min(bucket[k].n,10):-Infinity;ids.sort((a,c)=>q(a)-q(c));for(const k of ids.slice(0,ids.length-32))delete bucket[k];}
  const p=node(b,'genome:'+d.id,d.genome.a+' + '+d.genome.b,'recipe');
