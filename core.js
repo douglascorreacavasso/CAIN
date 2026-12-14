@@ -150,7 +150,25 @@ function layoutCreation(result,action,dimension=3){
  return {...result,objects:v.objects.map(o=>({...o,[axis]:o[axis]+delta}))};
 }
 // Reversible observer physics. Bodies are independent visual copies of creation coordinates.
-function physicalBody(o){return {x:o.x,y:o.y,z:o.z,r:clamp(o.size,.1,.85),vx:0,vy:0,vz:0};}
+// Virtual material presets; these are dimensionless approximations, not real material data.
+const MATERIALS=Object.freeze(Object.fromEntries(Object.entries({
+ neutro:{density:1,bounce:.22,wall:.28,drag:1.1,wind:1},
+ leve:{density:.35,bounce:.45,wall:.48,drag:1.6,wind:2},
+ denso:{density:3,bounce:.12,wall:.16,drag:.6,wind:.35},
+ elastico:{density:.8,bounce:.8,wall:.8,drag:.55,wind:1},
+ amortecido:{density:1.2,bounce:.04,wall:.04,drag:2.2,wind:.8}
+}).map(([k,v])=>[k,Object.freeze(v)])));
+function materialName(o,mode){
+ if(mode!=='variado')return 'neutro';
+ return ({sphere:'elastico',cube:'denso',ring:'leve',pyramid:'denso',line:'amortecido',spark:'leve'})[o.kind]||'neutro';
+}
+function setMaterial(b,o,mode){
+ const material=materialName(o,mode),p=MATERIALS[material];
+ b.material=material;b.mass=material==='neutro'?1:Math.max(.08,p.density*Math.pow(b.r/.5,3));
+ return b;
+}
+function physicalBody(o,mode='uniforme'){return setMaterial({x:o.x,y:o.y,z:o.z,r:clamp(o.size,.1,.85),vx:0,vy:0,vz:0},o,mode);}
+function materialProperties(b){return Object.hasOwn(MATERIALS,b.material)?MATERIALS[b.material]:MATERIALS.neutro;}
 // Signed vertical gravity and a bounded radial field centered at the room origin.
 // Positive field attracts; negative repels. The field is not a material-specific magnet.
 function fieldAcceleration(b,strength){
@@ -161,13 +179,13 @@ function stepBody(b,dt,gravity,wind=0,options={}){
  dt=clamp(dt,0,.05);if(!dt)return b;
  const g=gravity?clamp(num(options.gravityStrength,9.8),-20,20):0;
  const a=fieldAcceleration(b,options.field);
- a.x+=clamp(num(wind),-5,5);a.y-=g;
- const drag=Math.exp(-1.1*dt);
+ const material=materialProperties(b);a.x+=clamp(num(wind),-5,5)*material.wind;a.y-=g;
+ const drag=Math.exp(-material.drag*dt);
  for(const k of ['x','y','z']){
   const v='v'+k,lo=-5+b.r,hi=5-b.r;
   b[v]=clamp((b[v]+a[k]*dt)*drag,-12,12);b[k]+=b[v]*dt;
-  if(b[k]<lo){b[k]=lo;b[v]=Math.abs(b[v])*.28;}
-  if(b[k]>hi){b[k]=hi;b[v]=-Math.abs(b[v])*.28;}
+  if(b[k]<lo){b[k]=lo;b[v]=Math.abs(b[v])*material.wall;}
+  if(b[k]>hi){b[k]=hi;b[v]=-Math.abs(b[v])*material.wall;}
   if(Math.abs(a[k])<1e-9&&Math.abs(b[v])<.025)b[v]=0;
  }
  if(a.y<0&&b.y<=-5+b.r+.015&&Math.abs(b.vy)<.16)b.vy=0;
@@ -184,12 +202,13 @@ function collideBodies(bodies,held=null){
    for(const a of grid.get(key(x,y,z))||[]){
     let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,dist=Math.hypot(dx,dy,dz),sum=a.r+b.r;
     if(dist>=sum)continue;
-    const wa=a===held?0:1,wb=b===held?0:1,total=wa+wb;if(!total)continue;
+    const wa=a===held?0:1/clamp(num(a.mass,1),.08,30),wb=b===held?0:1/clamp(num(b.mass,1),.08,30),total=wa+wb;if(!total)continue;
     contacts++;
     if(dist<1e-8){dx=1;dy=0;dz=0;}else{dx/=dist;dy/=dist;dz/=dist;}
     const correction=(sum-dist)*.9/total;
     const nx=[dx,dy,dz],relative=(b.vx-a.vx)*dx+(b.vy-a.vy)*dy+(b.vz-a.vz)*dz;
-    const impulse=relative<0?-1.22*relative/total:0;
+    const restitution=Math.min(materialProperties(a).bounce,materialProperties(b).bounce);
+    const impulse=relative<0?-(1+restitution)*relative/total:0;
     for(const [k,n] of ['x','y','z'].map((k,j)=>[k,nx[j]])){
      a[k]=clamp(a[k]-n*correction*wa,-5+a.r,5-a.r);b[k]=clamp(b[k]+n*correction*wb,-5+b.r,5-b.r);
      a['v'+k]=clamp(a['v'+k]-n*impulse*wa,-12,12);b['v'+k]=clamp(b['v'+k]+n*impulse*wb,-12,12);
@@ -248,7 +267,7 @@ function geometryRetention(before,after){
 }
 function trialTool(objects,action,obs={}){
  if(!TOOLS.includes(action)&&!validCombination(action))throw Error('Ferramenta inválida');
- const original=validate({objects}).objects,bodies=original.map(physicalBody);
+ const original=validate({objects}).objects,bodies=original.map(o=>physicalBody(o,obs.materialMode));
  for(const b of bodies)Array.isArray(action)?compositeImpulse(b,action):toolImpulse(b,action);
  const entries=bodies.map(body=>({body,gravity:!!obs.gravityObjects,wind:num(obs.windX),field:num(obs.fieldStrength)}));
  let contacts=0;
@@ -282,7 +301,7 @@ function sequenceImpulse(body,action,gain){
 }
 function sequenceTrial(objects,plan,obs={},variant='sequence'){
  if(!validSequence(plan)||!['sequence','baseline','first','second','parallel'].includes(variant))throw Error('Plano inválido');
- const original=validate({objects}).objects,bodies=original.map(physicalBody);
+ const original=validate({objects}).objects,bodies=original.map(o=>physicalBody(o,obs.materialMode));
  const entries=bodies.map(body=>({body,gravity:!!obs.gravityObjects,wind:num(obs.windX),field:num(obs.fieldStrength)}));
  if(variant==='sequence'||variant==='first')for(const b of bodies)sequenceImpulse(b,plan.first,plan.gain);
  if(variant==='parallel')for(const b of bodies){
@@ -315,5 +334,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);

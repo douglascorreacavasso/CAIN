@@ -78,7 +78,7 @@ function learnLayout(s,decision,value){
 // Separate from human evaluations and spatial placement learning.
 function toolContext(obs){
  const sign=x=>Number.isFinite(x)&&x!==0?(x>0?'+':'-'):'0';
- return 'g'+sign(obs.gravityObjects?obs.gravityStrength:0)+'|v'+sign(obs.windX)+'|c'+sign(obs.fieldStrength)+'|'+(obs.collisions?'1':'0');
+ return 'g'+sign(obs.gravityObjects?obs.gravityStrength:0)+'|v'+sign(obs.windX)+'|c'+sign(obs.fieldStrength)+'|'+(obs.collisions?'1':'0')+(obs.materialMode==='variado'?'|m':'');
 }
 function toolMemory(s){
  const b=brain(s);
@@ -94,7 +94,7 @@ function chooseTool(s,obs,r=Math.random){
  return {context,action:pool[Math.min(pool.length-1,Math.floor(r()*pool.length))],roll,epsilon,policy:untested.length?'ferramenta não testada':roll<epsilon?'exploração':'preferência medida',scores,counts};
 }
 function learnTool(s,decision,reward){
- if(!decision||!C.TOOLS.includes(decision.action)||!/^g[+0-]\|v[+0-]\|c[+0-]\|[01]$/.test(decision.context)||!Number.isFinite(reward))return false;
+ if(!decision||!C.TOOLS.includes(decision.action)||!/^g[+0-]\|v[+0-]\|c[+0-]\|[01](?:\|m)?$/.test(decision.context)||!Number.isFinite(reward))return false;
  const memory=toolMemory(s),bucket=memory[decision.context]||(memory[decision.context]={}),stat=bucket[decision.action]||(bucket[decision.action]={n:0,mean:0});
  if(!Number.isSafeInteger(stat.n)||stat.n<0||!Number.isFinite(stat.mean)){stat.n=0;stat.mean=0;}
  stat.n=Math.min(stat.n+1,1000000);stat.mean=clip(stat.mean+(clip(reward,-1,1)-stat.mean)/Math.min(stat.n,100),-1,1);
@@ -129,7 +129,7 @@ function chooseCombination(s,obs,r=Math.random){
  return {context:toolContext(obs),id:x.id,parts:x.parts,policy,roll,epsilon,previous:x};
 }
 function learnCombination(s,decision,trial){
- if(!decision||!C.validCombination(decision.parts)||decision.id!==C.combinationId(decision.parts)||!/^g[+0-]\|v[+0-]\|c[+0-]\|[01]$/.test(decision.context)||!Number.isFinite(trial?.improvement))return false;
+ if(!decision||!C.validCombination(decision.parts)||decision.id!==C.combinationId(decision.parts)||!/^g[+0-]\|v[+0-]\|c[+0-]\|[01](?:\|m)?$/.test(decision.context)||!Number.isFinite(trial?.improvement))return false;
  const memory=combinationMemory(s),bucket=memory[decision.context]||(memory[decision.context]={}),v=bucket[decision.id]||(bucket[decision.id]={n:0,wins:0,mean:0});
  if(!Number.isSafeInteger(v.n)||v.n<0||!Number.isSafeInteger(v.wins)||v.wins<0||v.wins>v.n||!Number.isFinite(v.mean)){v.n=0;v.wins=0;v.mean=0;}
  const improvement=clip(trial.improvement,-1,1);
@@ -166,7 +166,7 @@ function chooseSequence(s,obs,objective,r=Math.random){
  return {context:sequenceContext(obs,objective),objective,plan,id:C.sequenceId(plan),policy,roll};
 }
 function learnSequence(s,d,trial){
- if(!d||!C.validSequence(d.plan)||d.id!==C.sequenceId(d.plan)||!C.SEQUENCE_OBJECTIVES.includes(d.objective)||!/^g[+0-]\|v[+0-]\|c[+0-]\|[01]\|(forma|estabilidade|deslocamento)$/.test(d.context)||!d.context.endsWith('|'+d.objective)||trial?.objective!==d.objective||!Number.isFinite(trial.improvement))return false;
+ if(!d||!C.validSequence(d.plan)||d.id!==C.sequenceId(d.plan)||!C.SEQUENCE_OBJECTIVES.includes(d.objective)||!/^g[+0-]\|v[+0-]\|c[+0-]\|[01](?:\|m)?\|(forma|estabilidade|deslocamento)$/.test(d.context)||!d.context.endsWith('|'+d.objective)||trial?.objective!==d.objective||!Number.isFinite(trial.improvement))return false;
  const mem=sequenceMemory(s),bucket=mem[d.context]||(mem[d.context]={}),b=brain(s);
  let v=bucket[d.id];if(!v||!C.validSequence(v.plan)||!Number.isSafeInteger(v.n)||v.n<0||!Number.isSafeInteger(v.wins)||v.wins<0||v.wins>v.n||!Number.isFinite(v.mean))v=bucket[d.id]={plan:{...d.plan},n:0,wins:0,mean:0};
  const gain=clip(trial.improvement,-1,1);

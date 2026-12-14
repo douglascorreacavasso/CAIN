@@ -45,8 +45,9 @@ function bodyEntry(o,key,isOrb,t){
  const field=isOrb&&!$('fieldorbs').checked?0:Number($('fieldstrength').value)||0;
  let b=map.get(key);
  if(!b&&(gravity||wind||field||(!isOrb&&$('collide').checked))){
-  const p=object(o,t);b=C.physicalBody({...o,x:p.x,y:p.y,z:p.z});map.set(key,b);
+  const p=object(o,t);b=C.physicalBody({...o,x:p.x,y:p.y,z:p.z},isOrb?'uniforme':$('materialmode').value);map.set(key,b);
  }
+ if(b)C.setMaterial(b,o,isOrb?'uniforme':$('materialmode').value);
  return {original:o,key,orb:isOrb,body:b,gravity,wind,field};
 }
 function physicalView(e){
@@ -55,11 +56,12 @@ function physicalView(e){
 }
 function senseRoom(){
  const samples=agents.flatMap(g=>g.state.objects.map(o=>{const b=physicsBodies.get(o);return {x:b?.x??o.x,y:b?.y??o.y,z:b?.z??o.z,ox:o.x,oy:o.y,oz:o.z,size:o.size};}));
- return {...C.observeRoom(samples,{gravityObjects:$('gravityobjects').checked,gravityOrbs:$('gravityorbs').checked,entities:agents.length,dimension:roomDimension}),collisions:$('collide').checked,contactsLastStep:physicsContacts,windX:+$('windforce').value,gravityStrength:+$('gravitystrength').value,fieldStrength:+$('fieldstrength').value,fieldOrbs:$('fieldorbs').checked,physicsSpeed:+$('physicsspeed').value};
+ return {...C.observeRoom(samples,{gravityObjects:$('gravityobjects').checked,gravityOrbs:$('gravityorbs').checked,entities:agents.length,dimension:roomDimension}),collisions:$('collide').checked,contactsLastStep:physicsContacts,windX:+$('windforce').value,gravityStrength:+$('gravitystrength').value,fieldStrength:+$('fieldstrength').value,fieldOrbs:$('fieldorbs').checked,physicsSpeed:+$('physicsspeed').value,materialMode:$('materialmode').value};
 }
+function samePhysics(a,b){return ['gravityObjects','gravityStrength','windX','fieldStrength','collisions','materialMode'].every(k=>a[k]===b[k]);}
 function showPerception(){
  const genomes=B.genomeStats(s);$('genomestatus').textContent='Receitas (métrica v2): '+genomes.length+'/32 · '+genomes.filter(x=>x.promoted).length+' validadas · '+genomes.reduce((n,x)=>n+x.n,0)+' ensaios retidos na dimensão atual';
- const o=senseRoom();$('perceptionstatus').textContent=o.count+' objetos · '+o.floorCount+' no piso · '+o.movedCount+' deslocados · centro '+Math.round(o.centerFraction*100)+'% · '+(o.gravityObjects?'gravidade ligada':'gravidade desligada')+' · '+o.contactsLastStep+' contatos no último passo · vento X '+o.windX+' · gravidade '+o.gravityStrength+' · campo '+o.fieldStrength;
+ const o=senseRoom();$('perceptionstatus').textContent=o.count+' objetos · '+o.floorCount+' no piso · '+o.movedCount+' deslocados · centro '+Math.round(o.centerFraction*100)+'% · '+(o.gravityObjects?'gravidade ligada':'gravidade desligada')+' · '+o.contactsLastStep+' contatos no último passo · vento X '+o.windX+' · gravidade '+o.gravityStrength+' · campo '+o.fieldStrength+' · materiais '+o.materialMode;
  const m=s.brain?.layoutMemory||{},stats=m[B.layoutContext(o)]||{};
  const seq=B.sequenceStats(s,o,$('sequenceobjective').value);$('sequencestatus').textContent='Planos retidos: '+seq.length+'/24 · '+seq.filter(x=>x.promoted).length+' validados no objetivo atual';
  const combinations=B.combinationStats(s,o);$('combinationstatus').textContent='Compostas: '+combinations.filter(x=>x.n).length+'/10 testadas · '+combinations.filter(x=>x.promoted).length+' descobertas validadas neste contexto'+(combinations.some(x=>x.promoted)?' · '+combinations.filter(x=>x.promoted).map(x=>x.id+' (Δ '+x.mean.toFixed(3)+')').join(' · '):'');
@@ -70,7 +72,7 @@ $('learnspace').onchange=()=>{markSave();showPerception();};
  $('toollearn').onchange=()=>{if(!$('toollearn').checked)$('toolapply').checked=false;$('toolapply').disabled=!$('toollearn').checked;$('toolcombine').disabled=!$('toollearn').checked;$('toolsequence').disabled=!$('toollearn').checked;markSave();};$('toolapply').onchange=markSave;$('toolcombine').onchange=markSave;$('toolsequence').onchange=markSave;$('sequenceobjective').onchange=markSave;$('geoevolve').onchange=markSave;
 setInterval(()=>{if(ready)showPerception();},800);
 function physicsEvent(text){physicsEvents.push({at:new Date().toISOString(),text});physicsEvents=physicsEvents.slice(-120);$('physicsstatus').textContent=text+' · intervenção do observador';markSave();}
-function resetPhysics(){physicsBodies=new WeakMap();orbBodies=new Map();grab=null;$('gravityobjects').checked=false;$('gravityorbs').checked=false;$('collide').checked=false;$('windforce').value=0;$('windvalue').textContent='0';$('gravitystrength').value='9.8';$('gravityvalue').textContent='9.8';$('fieldstrength').value='0';$('fieldvalue').textContent='0';$('fieldorbs').checked=false;$('physicsspeed').value='1';physicsContacts=0;stepRequested=false;physicsEvent('Posições originais restauradas');}
+function resetPhysics(){physicsBodies=new WeakMap();orbBodies=new Map();grab=null;$('gravityobjects').checked=false;$('gravityorbs').checked=false;$('collide').checked=false;$('windforce').value=0;$('windvalue').textContent='0';$('gravitystrength').value='9.8';$('gravityvalue').textContent='9.8';$('fieldstrength').value='0';$('fieldvalue').textContent='0';$('fieldorbs').checked=false;$('materialmode').value='uniforme';$('physicsspeed').value='1';physicsContacts=0;stepRequested=false;physicsEvent('Posições originais restauradas');}
 function worldDelta(dx,dy,scale){
  const u=dx/Math.max(scale,.1),v=-dy/Math.max(scale,.1);
  if(s.dimension===2)return {x:u,y:v,z:0};
@@ -83,7 +85,7 @@ function beginGrab(e){
  const hit=pickables.slice().sort((a,b)=>b.draw.p[2]-a.draw.p[2]).find(p=>Math.hypot(p.draw.p[0]-x,p.draw.p[1]-y)<=Math.max(9,p.draw.r+4));
  if(!hit)return false;
  const map=hit.orb?orbBodies:physicsBodies;
- let body=map.get(hit.key);if(!body){body=C.physicalBody({...hit.original,x:hit.draw.x,y:hit.draw.y,z:hit.draw.z});map.set(hit.key,body);}
+ let body=map.get(hit.key);if(!body){body=C.physicalBody({...hit.original,x:hit.draw.x,y:hit.draw.y,z:hit.draw.z},hit.orb?'uniforme':$('materialmode').value);map.set(hit.key,body);}
  C.throwBody(body,{x:0,y:0,z:0});grab={body,x:e.clientX,y:e.clientY,scale:hit.draw.p[3],at:performance.now(),v:{x:0,y:0,z:0},label:hit.orb?'Esfera '+hit.key:hit.original.kind};
  world.setPointerCapture(e.pointerId);physicsEvent('Objeto agarrado: '+grab.label);return true;
 }
@@ -93,6 +95,7 @@ $('gravityobjects').onchange=e=>physicsEvent('Gravidade nas criações '+(e.targ
 $('gravityorbs').onchange=e=>physicsEvent('Gravidade nas entidades '+(e.target.checked?'ligada':'desligada'));
 $('grabmode').onchange=e=>physicsEvent(e.target.checked?'Modo agarrar / arremessar':'Modo câmera');
 $('resetphysics').onclick=resetPhysics;
+$('materialmode').onchange=e=>physicsEvent('Materiais virtuais: '+e.target.value);
 $('collide').onchange=e=>physicsEvent('Colisões aproximadas '+(e.target.checked?'ligadas':'desligadas'));
 $('windforce').oninput=e=>$('windvalue').textContent=e.target.value;
 $('windforce').onchange=e=>physicsEvent('Vento eixo X: '+e.target.value);
@@ -187,15 +190,15 @@ async function create(command,target=selected,input=null){if(busy||training||!re
  const decision=B.chooseCombination(st,observation,Math.random),trial=C.compareCombination(item.preview,decision.parts,observation);
  B.learnCombination(st,decision,trial);
  const validated=B.combinationStats(st,observation).find(x=>x.id===decision.id);
- const apply=$('toolapply').checked&&trial.better&&validated?.promoted===true;
- if(apply){for(const o of item.preview){const b=C.physicalBody(o);C.compositeImpulse(b,decision.parts);physicsBodies.set(o,b);}}
+ const apply=$('toolapply').checked&&trial.better&&validated?.promoted===true&&samePhysics(observation,senseRoom());
+ if(apply){for(const o of item.preview){const b=C.physicalBody(o,$('materialmode').value);C.compositeImpulse(b,decision.parts);physicsBodies.set(o,b);}}
  item.audit.toolExperiment={decision,trial,validated,applied:apply,scope:'combinação declarativa; comparação com referência e componentes individuais; aplicação apenas autorizada e validada'};
  entry($('log'),agent.name+' · composição '+decision.id+' · ganho sobre componentes '+trial.improvement.toFixed(3)+(apply?' · aplicada':' · ensaio isolado'));
  }else{
  const decision=B.chooseTool(st,observation,Math.random),trial=C.compareTool(item.preview,decision.action,observation);
  B.learnTool(st,decision,trial.reward);
- const apply=$('toolapply').checked&&decision.action!=='observar'&&trial.reward>0;
- if(apply){for(const o of item.preview){const b=C.physicalBody(o);C.toolImpulse(b,decision.action);physicsBodies.set(o,b);}}
+ const apply=$('toolapply').checked&&decision.action!=='observar'&&trial.reward>0&&samePhysics(observation,senseRoom());
+ if(apply){for(const o of item.preview){const b=C.physicalBody(o,$('materialmode').value);C.toolImpulse(b,decision.action);physicsBodies.set(o,b);}}
  item.audit.toolExperiment={decision,trial,applied:apply,scope:'cópia isolada; aplicação visual apenas se autorizada e melhor que referência'};
  entry($('log'),agent.name+' · ensaio '+decision.action+' · Δ forma '+trial.reward.toFixed(3)+(apply?' · aplicado à cópia visual':' · somente simulação'));
  }}if(geometryExperiment?.adopted)item.audit.layoutOrigin='composição experimental de duas receitas programadas, selecionada por métrica geométrica';if(placement)item.audit.layoutOrigin+=' + ação espacial ('+placement.action+'); não altera objetos anteriores';let message=`${agent.name} #${item.cycle} · ${item.title} · ${item.source?'usou '+item.source:input?'ignorou '+input.name:'criação livre'} · +${item.count} objetos${item.removed?' · −'+item.removed+' ('+(item.action==='replace'?'substituição criativa':'limite da sala')+')':''}`;entry($('log'),message+' · '+engine+(notice?' · '+notice:''));if(!preview)$('worldresult').textContent=message;pulse={agent:agent.id,until:performance.now()+1200};liveResult={objects:item.preview,until:performance.now()+Math.max(1800,+$('pace').value*1000)};if(input){let receipt=receipts.find(r=>r.id===input.receiptId);if(receipt)receipt.result={agent:agent.id,cycle:item.cycle};updateReceipt(input.receiptId,item.source?'UTILIZADO':'IGNORADO',item.title+' · '+engine);}else if(item.source&&d.source?.receiptId){let receipt=receipts.find(r=>r.id===d.source.receiptId);if(receipt)receipt.result={agent:agent.id,cycle:item.cycle};updateReceipt(d.source.receiptId,'UTILIZADO',item.title+' · '+engine);}step='04 · Resultado disponível';reason=notice|| (active?'Exploração livre: próxima criação automática.':'Criação concluída; sala em pausa. MAIS continua disponível.');markSave();if(agent.id===selected)showGallery();
