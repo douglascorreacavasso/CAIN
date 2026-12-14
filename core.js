@@ -615,14 +615,62 @@ function compareSequence(objects,plan,obs,objective='forma'){
  const improvement=Math.round((candidate.scores[objective]-Math.max(...[baseline,first,second,parallel].map(x=>x.scores[objective])))*10000)/10000;
  return {objective,baseline,first,second,parallel,candidate,improvement,better:improvement>.005};
 }
+
+// Object identities are scoped to an entity. Never trust identities from a generated proposal.
+const OBJECT_ID_LIMIT=1000000000000;
+function objectNumber(id){if(typeof id!=='string'||!/^obj:[1-9][0-9]{0,12}$/.test(id))return 0;const n=Number(id.slice(4));return Number.isSafeInteger(n)&&n<=OBJECT_ID_LIMIT?n:0;}
+function nextObjectId(s){if(s.objectSerial>=OBJECT_ID_LIMIT)throw Error('Limite de identificadores de objetos atingido');return 'obj:'+(++s.objectSerial);}
+function ensureObjectIds(s){
+ let serial=Number.isSafeInteger(s.objectSerial)&&s.objectSerial>=0&&s.objectSerial<=OBJECT_ID_LIMIT?s.objectSerial:0;
+ for(const o of s.objects)serial=Math.max(serial,objectNumber(o.objectId));
+ s.objectSerial=serial;const seen=new Set();
+ for(const o of s.objects){if(!objectNumber(o.objectId)||seen.has(o.objectId))o.objectId=nextObjectId(s);seen.add(o.objectId);o.generation=Number.isSafeInteger(o.generation)&&o.generation>=0?Math.min(o.generation,1000000):0;}
+ return s.objects;
+}
+function restoreObjects(s){
+ const restored=[];for(const original of s.objects.slice(-720)){
+  if(!original||!TYPES.includes(original.kind))continue;
+  const o=validate({objects:[original]},30).objects[0];
+  o.objectId=original.objectId;o.generation=original.generation;restored.push(o);
+ }
+ s.objects=restored;ensureObjectIds(s);return restored;
+}
+// A bounded "what if?" experiment with real existing objects, not two fresh recipes.
+// Copies are evaluated in canonical geometry, never in the live physics layer.
+function reuseWorld(s,d){
+ ensureObjectIds(s);const pool=s.objects.slice(-60);
+ if(pool.length<2)return {adopted:false,reason:'São necessários dois objetos existentes.'};
+ const r=rng(d.seed>>>0),depth=Math.max(...pool.map(o=>o.generation));
+ const advanced=pool.filter(o=>o.generation===depth),a=advanced[Math.floor(r()*advanced.length)];
+ const peers=pool.filter(o=>o!==a),b=peers[Math.floor(r()*peers.length)];
+ const parents=[a.objectId,b.objectId],dimension=s.dimension===2?2:3;
+ const origin=shapeDescriptor([a,b],dimension),history=s.archive.slice(-12).map(x=>x.shapeDescriptor).filter(x=>validDescriptor(x,dimension));
+ const generation=Math.min(1000000,1+Math.max(a.generation,b.generation));
+ const layouts=[['espelhamento',[[ -1.4,-1.4,0],[1.4,-1.4,0],[1.4,1.4,0],[-1.4,1.4,0]]],['empilhamento',[[0,-2.4,0],[0,-.8,0],[0,.8,0],[0,2.4,0]]],['alternância',[[ -2.4,-.7,0],[-.8,.7,0],[.8,-.7,0],[2.4,.7,0]]]];
+ if(dimension===3)layouts.push(['órbita espacial',[[ -1.5,-1.5,-1.5],[1.5,-1.5,1.5],[-1.5,1.5,1.5],[1.5,1.5,-1.5]]]);
+ const trials=layouts.map(([name,positions])=>{
+  const objects=positions.map(([x,y,z],i)=>{const p=i%2?b:a;return {...p,x,y,z,size:clamp(p.size*.8,.1,.85)};});
+  const descriptor=shapeDescriptor(objects,dimension),difference=shapeDistance(descriptor,origin),novelty=history.length?Math.min(...history.map(h=>shapeDistance(descriptor,h))):difference;
+  return {name,objects,difference,novelty,clearance:descriptor.clearance,score:.5*novelty+.3*difference+.2*descriptor.clearance};
+ });
+ const eligible=trials.filter(t=>t.clearance>=.95&&t.difference>.05).sort((x,y)=>y.score-x.score);
+ const best=eligible[0],audit={parents,generation,dimension,seed:d.seed>>>0,scope:'cópias de objetos existentes; geometria canônica, sem ensaio físico',trials:trials.map(({objects,...metrics})=>metrics),adopted:!!best,selected:best?.name||null};
+ if(!best)return {...audit,reason:'Nenhuma configuração ultrapassou os critérios geométricos.'};
+ return {...audit,result:{title:'E se? '+best.name+' · geração '+generation,objects:best.objects,recipe:null,action:'add',usedInput:false}};
+}
+
 function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.auditLive&&d.regionPlacement){const p=placeRegion(v.objects,roomShape(d.regionPlacement.room),d.regionPlacement.id,s.dimension);v.objects=p.objects;region={...d.regionPlacement,applied:p.applied,scale:p.scale};}let last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
  let before=s.objects.length,trace=d.auditLive,prior=trace?spatial(s.objects):null;
- const capacity=objectCapacity(s);s.objects=(v.action==='replace'?[]:s.objects).concat(v.objects).slice(-capacity);s.cycle++;
+ const capacity=objectCapacity(s);let removedIds=[];
+ if(trace){ensureObjectIds(s);const existing=s.objects.slice();for(const o of v.objects){o.objectId=nextObjectId(s);o.generation=d.reuse?.adopted===true?d.reuse.generation:0;}const retained=(v.action==='replace'?[]:existing).concat(v.objects).slice(-capacity);const alive=new Set(retained.map(o=>o.objectId));removedIds=existing.filter(o=>!alive.has(o.objectId)).map(o=>({id:o.objectId,kind:o.kind,generation:o.generation}));s.objects=retained;}
+ else s.objects=(v.action==='replace'?[]:s.objects).concat(v.objects).slice(-capacity);
+ s.cycle++;
  let item={cycle:s.cycle,title:v.title,mode:d.mode,engine,source:v.usedInput&&d.source?d.source.name:null,offered:(d.offered||d.source)?.name||null,recipe:v.recipe,count:v.objects.length,novelty,signatures:sig,pressure:s.pressure,action:v.action,removed:v.action==='replace'?before:Math.max(0,before+v.objects.length-capacity),preview:v.objects};
  if(trace){item.shapeDescriptor=shapeDescriptor(v.objects,s.dimension);}
  if(trace)item.audit={version:1,agentId:trace.agentId,at:trace.at,command:d.command,policy:d.policy||null,seed:d.seed,mode:d.mode,recipe:v.recipe,engine,offered:item.offered,selectedSource:d.source?.name||null,usedSource:item.source,sourceDecision:trace.sourceDecision,keepBefore:trace.keepBefore,keepAtCommit:trace.keepAtCommit,actionAfterPolicy:trace.actionAfterPolicy,motorAction:trace.motorAction,finalAction:v.action,removedByReplacement:v.action==='replace'?before:0,removedByCapacity:v.action==='replace'?0:item.removed,capacity,before:prior,created:spatial(v.objects),after:spatial(s.objects),worldBefore:trace.worldBefore,worldAfter:trace.worldOtherCount+s.objects.length,impulse:s.impulse,pressure:s.pressure,layoutOrigin:engine==='procedural'?'coordenadas de receita programada; nenhuma escolha aprendida de posição':'coordenadas propostas pelo modelo, limitadas pelo validador; intenção não verificada'};
+ if(trace){item.audit.objectLifecycle={created:v.objects.map(o=>o.objectId),removed:removedIds,reason:v.action==='replace'?'replacement':'capacity'};if(d.reuse)item.audit.reuse=d.reuse;}
  if(region&&item.audit)item.audit.regionPlacement=region;s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,REPLAY_MAX_FRAMES,REPLAY_MAX_OBJECTS,REPLAY_FRAME_OBJECTS,replayFrame,validateReplay,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,ensureObjectIds,restoreObjects,reuseWorld,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,REPLAY_MAX_FRAMES,REPLAY_MAX_OBJECTS,REPLAY_FRAME_OBJECTS,replayFrame,validateReplay,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
