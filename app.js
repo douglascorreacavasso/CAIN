@@ -37,7 +37,7 @@ function drawObject({o,x,y,z,p,r}){if(o.kind==='sphere'||o.kind==='spark'){let g
 }
 let visibleFaces=[];function drawCube(){cc.clearRect(0,0,128,128);let pts=vertices.map(v=>{let [x,y,z]=rotate(...v);return [64+x*30,64-y*30,z];});visibleFaces=faces.filter(f=>rotate(...f.n)[2]>.001).sort((a,b)=>rotate(...a.n)[2]-rotate(...b.n)[2]);for(let f of visibleFaces){let p=f.v.map(i=>pts[i]);f.points=p;poly(cc,p,'#202f46','#9bb1c9');let x=p.reduce((a,b)=>a+b[0],0)/4,y=p.reduce((a,b)=>a+b[1],0)/4;cc.fillStyle='#e5f3ff';cc.font='bold 9px system-ui';cc.textAlign='center';cc.fillText(f.label,x,y+3);}}
 // Observer-only physics overlay. Never mutates creative memory or training coordinates.
-let physicsBodies=new WeakMap(),orbBodies=new Map(),pickables=[],grab=null,physicsEvents=[],physicsContacts=0,stepRequested=false;
+let physicsBodies=new WeakMap(),orbBodies=new Map(),pickables=[],grab=null,physicsEvents=[],physicsContacts=0,stepRequested=false,physicsLinks=[],linkStart=null;
 function bodyEntry(o,key,isOrb,t){
  const map=isOrb?orbBodies:physicsBodies;
  const gravity=isOrb?$('gravityorbs').checked:$('gravityobjects').checked;
@@ -56,10 +56,11 @@ function physicalView(e){
 }
 function senseRoom(){
  const samples=agents.flatMap(g=>g.state.objects.map(o=>{const b=physicsBodies.get(o);return {x:b?.x??o.x,y:b?.y??o.y,z:b?.z??o.z,ox:o.x,oy:o.y,oz:o.z,size:o.size};}));
- return {...C.observeRoom(samples,{gravityObjects:$('gravityobjects').checked,gravityOrbs:$('gravityorbs').checked,entities:agents.length,dimension:roomDimension}),collisions:$('collide').checked,contactsLastStep:physicsContacts,windX:+$('windforce').value,gravityStrength:+$('gravitystrength').value,fieldStrength:+$('fieldstrength').value,fieldOrbs:$('fieldorbs').checked,physicsSpeed:+$('physicsspeed').value,materialMode:$('materialmode').value};
+ return {...C.observeRoom(samples,{gravityObjects:$('gravityobjects').checked,gravityOrbs:$('gravityorbs').checked,entities:agents.length,dimension:roomDimension}),collisions:$('collide').checked,contactsLastStep:physicsContacts,windX:+$('windforce').value,gravityStrength:+$('gravitystrength').value,fieldStrength:+$('fieldstrength').value,fieldOrbs:$('fieldorbs').checked,physicsSpeed:+$('physicsspeed').value,materialMode:$('materialmode').value,links:physicsLinks.length,meanLinkError:physicsLinks.length?physicsLinks.reduce((n,l)=>n+C.linkError(l),0)/physicsLinks.length:0};
 }
 function samePhysics(a,b){return ['gravityObjects','gravityStrength','windX','fieldStrength','collisions','materialMode'].every(k=>a[k]===b[k]);}
 function showPerception(){
+ $('linkstatus').textContent=physicsLinks.length+' / '+C.MAX_LINKS+' conexões · erro médio '+(physicsLinks.length?physicsLinks.reduce((n,l)=>n+C.linkError(l),0)/physicsLinks.length:0).toFixed(3)+(linkStart?' · selecione o segundo objeto':'');
  const genomes=B.genomeStats(s);$('genomestatus').textContent='Receitas (métrica v2): '+genomes.length+'/32 · '+genomes.filter(x=>x.promoted).length+' validadas · '+genomes.reduce((n,x)=>n+x.n,0)+' ensaios retidos na dimensão atual';
  const o=senseRoom();$('perceptionstatus').textContent=o.count+' objetos · '+o.floorCount+' no piso · '+o.movedCount+' deslocados · centro '+Math.round(o.centerFraction*100)+'% · '+(o.gravityObjects?'gravidade ligada':'gravidade desligada')+' · '+o.contactsLastStep+' contatos no último passo · vento X '+o.windX+' · gravidade '+o.gravityStrength+' · campo '+o.fieldStrength+' · materiais '+o.materialMode;
  const m=s.brain?.layoutMemory||{},stats=m[B.layoutContext(o)]||{};
@@ -72,13 +73,49 @@ $('learnspace').onchange=()=>{markSave();showPerception();};
  $('toollearn').onchange=()=>{if(!$('toollearn').checked)$('toolapply').checked=false;$('toolapply').disabled=!$('toollearn').checked;$('toolcombine').disabled=!$('toollearn').checked;$('toolsequence').disabled=!$('toollearn').checked;markSave();};$('toolapply').onchange=markSave;$('toolcombine').onchange=markSave;$('toolsequence').onchange=markSave;$('sequenceobjective').onchange=markSave;$('geoevolve').onchange=markSave;
 setInterval(()=>{if(ready)showPerception();},800);
 function physicsEvent(text){physicsEvents.push({at:new Date().toISOString(),text});physicsEvents=physicsEvents.slice(-120);$('physicsstatus').textContent=text+' · intervenção do observador';markSave();}
-function resetPhysics(){physicsBodies=new WeakMap();orbBodies=new Map();grab=null;$('gravityobjects').checked=false;$('gravityorbs').checked=false;$('collide').checked=false;$('windforce').value=0;$('windvalue').textContent='0';$('gravitystrength').value='9.8';$('gravityvalue').textContent='9.8';$('fieldstrength').value='0';$('fieldvalue').textContent='0';$('fieldorbs').checked=false;$('materialmode').value='uniforme';$('physicsspeed').value='1';physicsContacts=0;stepRequested=false;physicsEvent('Posições originais restauradas');}
+function resetPhysics(){physicsLinks=[];linkStart=null;$('linkmode').checked=false;physicsBodies=new WeakMap();orbBodies=new Map();grab=null;$('gravityobjects').checked=false;$('gravityorbs').checked=false;$('collide').checked=false;$('windforce').value=0;$('windvalue').textContent='0';$('gravitystrength').value='9.8';$('gravityvalue').textContent='9.8';$('fieldstrength').value='0';$('fieldvalue').textContent='0';$('fieldorbs').checked=false;$('materialmode').value='uniforme';$('physicsspeed').value='1';physicsContacts=0;stepRequested=false;physicsEvent('Posições originais restauradas');}
 function worldDelta(dx,dy,scale){
  const u=dx/Math.max(scale,.1),v=-dy/Math.max(scale,.1);
  if(s.dimension===2)return {x:u,y:v,z:0};
  const a=camera.yaw,b=camera.pitch,zz=-Math.sin(b)*v;
  return {x:Math.cos(a)*u+Math.sin(a)*zz,y:Math.cos(b)*v,z:-Math.sin(a)*u+Math.cos(a)*zz};
 }
+function pickBody(e,allowOrb=true){
+ const rect=world.getBoundingClientRect(),x=(e.clientX-rect.left)*w/rect.width,y=(e.clientY-rect.top)*h/rect.height;
+ return pickables.filter(p=>allowOrb||!p.orb).sort((a,b)=>b.draw.p[2]-a.draw.p[2]).find(p=>Math.hypot(p.draw.p[0]-x,p.draw.p[1]-y)<=Math.max(9,p.draw.r+4));
+}
+function ensureBody(hit){
+ const map=hit.orb?orbBodies:physicsBodies;
+ let b=map.get(hit.key);
+ if(!b){b=C.physicalBody({...hit.original,x:hit.draw.x,y:hit.draw.y,z:hit.draw.z},hit.orb?'uniforme':$('materialmode').value);map.set(hit.key,b);}
+ return b;
+}
+function addLink(a,b,mode){
+ if(physicsLinks.length>=C.MAX_LINKS||physicsLinks.some(l=>l.a===a&&l.b===b||l.a===b&&l.b===a))return false;
+ const link=C.makeLink(a,b,mode);if(!link)return false;
+ physicsLinks.push(link);return true;
+}
+function pickLink(e){
+ if(preview||!$('linkmode').checked)return false;
+ const hit=pickBody(e,false);if(!hit)return true;
+ const body=ensureBody(hit);
+ if(!linkStart){linkStart=body;physicsEvent('Primeiro ponto da conexão selecionado');return true;}
+ if(linkStart===body){linkStart=null;physicsEvent('Seleção de conexão cancelada');return true;}
+ const added=addLink(linkStart,body,$('linktype').value);linkStart=null;
+ physicsEvent(added?'Conexão criada pelo observador':'Conexão não criada: duplicada, muito curta ou limite atingido');return true;
+}
+$('linkmode').onchange=e=>{linkStart=null;if(e.target.checked)$('grabmode').checked=false;physicsEvent(e.target.checked?'Modo conectar dois objetos':'Modo conectar desligado');};
+$('connectlatest').onclick=()=>{
+ if(!ready||preview||!s.last?.preview?.length)return;
+ const live=new Set(s.objects),latest=new Set(s.last.preview);
+ // Object identity is not shared after JSON reload, so use only confirmed live references.
+ const hits=pickables.filter(p=>!p.orb&&live.has(p.key)&&latest.has(p.key));
+ if(hits.length<2){physicsEvent('Criação recente não identificável na sala; gere uma nova ou conecte manualmente');return;}
+ const bodies=hits.map(ensureBody),links=C.connectBodies(bodies,$('linktype').value);
+ let added=0;for(const l of links)if(addLink(l.a,l.b,l.mode))added++;
+ physicsEvent('Rede automática do observador: '+added+' conexões na criação recente');
+};
+$('clearlinks').onclick=()=>{physicsLinks=[];linkStart=null;physicsEvent('Conexões removidas; posições físicas mantidas');};
 function beginGrab(e){
  if(preview||!$('grabmode').checked)return false;
  const rect=world.getBoundingClientRect(),x=e.clientX-rect.left,y=e.clientY-rect.top;
@@ -93,7 +130,7 @@ function moveGrab(e){if(!grab)return;const now=performance.now(),dt=Math.max(.01
 function endGrab(cancel=false){if(!grab)return;const moving=!cancel&&performance.now()-grab.at<140;C.throwBody(grab.body,moving?grab.v:{x:0,y:0,z:0});physicsEvent((moving?'Arremessado: ':'Solto: ')+grab.label);grab=null;}
 $('gravityobjects').onchange=e=>physicsEvent('Gravidade nas criações '+(e.target.checked?'ligada':'desligada'));
 $('gravityorbs').onchange=e=>physicsEvent('Gravidade nas entidades '+(e.target.checked?'ligada':'desligada'));
-$('grabmode').onchange=e=>physicsEvent(e.target.checked?'Modo agarrar / arremessar':'Modo câmera');
+$('grabmode').onchange=e=>{if(e.target.checked){$('linkmode').checked=false;linkStart=null;}physicsEvent(e.target.checked?'Modo agarrar / arremessar':'Modo câmera');};
 $('resetphysics').onclick=resetPhysics;
 $('materialmode').onchange=e=>physicsEvent('Materiais virtuais: '+e.target.value);
 $('collide').onchange=e=>physicsEvent('Colisões aproximadas '+(e.target.checked?'ligadas':'desligadas'));
@@ -119,7 +156,11 @@ function frame(ms){
  if(!preview){
   const elapsed=stepRequested?1/60:dt*(Number($('physicsspeed').value)||0);
   stepRequested=false;
-  if(elapsed>0)physicsContacts=C.stepWorld(entries.filter(e=>e.body),elapsed,{collisions:$('collide').checked,held:grab?.body,gravityStrength:+$('gravitystrength').value});
+  const liveBodies=new Set(entries.filter(e=>e.body).map(e=>e.body));
+  physicsLinks=physicsLinks.filter(l=>liveBodies.has(l.a)&&liveBodies.has(l.b));if(linkStart&&!liveBodies.has(linkStart))linkStart=null;
+  if(elapsed>0)physicsContacts=C.stepWorld(entries.filter(e=>e.body),elapsed,{collisions:$('collide').checked,held:grab?.body,gravityStrength:+$('gravitystrength').value,links:physicsLinks});
+  for(const l of physicsLinks){const a=project(l.a.x,l.a.y,l.a.z),b=project(l.b.x,l.b.y,l.b.z);ctx.beginPath();ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);ctx.strokeStyle=l.mode==='flexivel'?'#f5bf62aa':'#67e4f4bb';ctx.lineWidth=2;ctx.stroke();}
+  if(linkStart){const p=project(linkStart.x,linkStart.y,linkStart.z);ctx.beginPath();ctx.arc(p[0],p[1],Math.max(8,linkStart.r*p[3]+4),0,Math.PI*2);ctx.strokeStyle='#ffd166';ctx.lineWidth=2;ctx.stroke();}
  }
  const a=entries.map(e=>{const draw=object(physicalView(e),t);
   if(!preview)pickables.push({draw,key:e.key,original:e.original,orb:e.orb});
@@ -141,7 +182,7 @@ function frame(ms){
 requestAnimationFrame(frame);
 function view(v){let views={front:[0,0],back:[Math.PI,0],left:[-Math.PI/2,0],right:[Math.PI/2,0],top:[0,Math.PI/2],bottom:[0,-Math.PI/2]};[camera.yaw,camera.pitch]=views[v];setDimension(3);}
 function inside(p,pts){let sign=0;for(let i=0;i<pts.length;i++){let a=pts[i],b=pts[(i+1)%pts.length],v=(b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0]);if(Math.abs(v)>1e-6){if(sign&&Math.sign(v)!==sign)return false;sign=Math.sign(v);}}return true;}
-for(let el of [world,cube]){el.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(el===world&&beginGrab(e))return;drag={el,x:e.clientX,y:e.clientY,dist:0};el.setPointerCapture(e.pointerId);});el.addEventListener('pointermove',e=>{if(el===world&&grab){moveGrab(e);return;}if(!drag||drag.el!==el)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.dist+=Math.abs(dx)+Math.abs(dy);if(s.dimension===3){camera.yaw+=dx*.009;camera.pitch=C.clamp(camera.pitch+dy*.009,-Math.PI/2,Math.PI/2);}drag.x=e.clientX;drag.y=e.clientY;});el.addEventListener('pointerup',e=>{if(el===world&&grab){endGrab();return;}if(drag?.el===cube&&drag.dist<5){let r=cube.getBoundingClientRect(),p=[(e.clientX-r.left)*128/r.width,(e.clientY-r.top)*128/r.height],f=visibleFaces.slice().reverse().find(f=>inside(p,f.points));if(f)view(f.view);}drag=null;});el.addEventListener('pointercancel',()=>{drag=null;if(el===world)endGrab(true);});el.addEventListener('lostpointercapture',()=>{drag=null;if(el===world)endGrab(true);});el.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001));},{passive:false});}
+for(let el of [world,cube]){el.addEventListener('pointerdown',e=>{if(e.button!==0)return;if(el===world&&(pickLink(e)||beginGrab(e)))return;drag={el,x:e.clientX,y:e.clientY,dist:0};el.setPointerCapture(e.pointerId);});el.addEventListener('pointermove',e=>{if(el===world&&grab){moveGrab(e);return;}if(!drag||drag.el!==el)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.dist+=Math.abs(dx)+Math.abs(dy);if(s.dimension===3){camera.yaw+=dx*.009;camera.pitch=C.clamp(camera.pitch+dy*.009,-Math.PI/2,Math.PI/2);}drag.x=e.clientX;drag.y=e.clientY;});el.addEventListener('pointerup',e=>{if(el===world&&grab){endGrab();return;}if(drag?.el===cube&&drag.dist<5){let r=cube.getBoundingClientRect(),p=[(e.clientX-r.left)*128/r.width,(e.clientY-r.top)*128/r.height],f=visibleFaces.slice().reverse().find(f=>inside(p,f.points));if(f)view(f.view);}drag=null;});el.addEventListener('pointercancel',()=>{drag=null;if(el===world)endGrab(true);});el.addEventListener('lostpointercapture',()=>{drag=null;if(el===world)endGrab(true);});el.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-e.deltaY*.001));},{passive:false});}
 function zoom(k){camera.zoom=C.clamp(camera.zoom*k,.35,3.5);}function setDimension(n){roomDimension=n;for(const g of agents)g.state.dimension=n;markSave();$('d2').classList.toggle('active',n===2);$('d3').classList.toggle('active',n===3);cube.style.opacity=n===2?'.4':'1';}$('d2').onclick=()=>setDimension(2);$('d3').onclick=()=>setDimension(3);$('home').onclick=()=>{camera={yaw:.62,pitch:.42,zoom:1.0};};$('zoomin').onclick=()=>zoom(1.2);$('zoomout').onclick=()=>zoom(1/1.2);document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>view(b.dataset.view));
 function entry(el,txt){if(el.id==='log'){recentEvents.unshift(txt);recentEvents=recentEvents.slice(0,60);}let d=document.createElement('div');d.className='entry';d.textContent=el.id==='log'?new Date().toLocaleTimeString()+' · '+txt:txt;el.prepend(d);while(el.children.length>60)el.lastChild.remove();}
 function setStatus(message,stage){reason=message;if(stage)step=stage;ui();}
@@ -190,14 +231,14 @@ async function create(command,target=selected,input=null){if(busy||training||!re
  const decision=B.chooseCombination(st,observation,Math.random),trial=C.compareCombination(item.preview,decision.parts,observation);
  B.learnCombination(st,decision,trial);
  const validated=B.combinationStats(st,observation).find(x=>x.id===decision.id);
- const apply=$('toolapply').checked&&trial.better&&validated?.promoted===true&&samePhysics(observation,senseRoom());
+ const apply=$('toolapply').checked&&trial.better&&validated?.promoted===true&&samePhysics(observation,senseRoom())&&!physicsLinks.length;
  if(apply){for(const o of item.preview){const b=C.physicalBody(o,$('materialmode').value);C.compositeImpulse(b,decision.parts);physicsBodies.set(o,b);}}
  item.audit.toolExperiment={decision,trial,validated,applied:apply,scope:'combinação declarativa; comparação com referência e componentes individuais; aplicação apenas autorizada e validada'};
  entry($('log'),agent.name+' · composição '+decision.id+' · ganho sobre componentes '+trial.improvement.toFixed(3)+(apply?' · aplicada':' · ensaio isolado'));
  }else{
  const decision=B.chooseTool(st,observation,Math.random),trial=C.compareTool(item.preview,decision.action,observation);
  B.learnTool(st,decision,trial.reward);
- const apply=$('toolapply').checked&&decision.action!=='observar'&&trial.reward>0&&samePhysics(observation,senseRoom());
+ const apply=$('toolapply').checked&&decision.action!=='observar'&&trial.reward>0&&samePhysics(observation,senseRoom())&&!physicsLinks.length;
  if(apply){for(const o of item.preview){const b=C.physicalBody(o,$('materialmode').value);C.toolImpulse(b,decision.action);physicsBodies.set(o,b);}}
  item.audit.toolExperiment={decision,trial,applied:apply,scope:'cópia isolada; aplicação visual apenas se autorizada e melhor que referência'};
  entry($('log'),agent.name+' · ensaio '+decision.action+' · Δ forma '+trial.reward.toFixed(3)+(apply?' · aplicado à cópia visual':' · somente simulação'));

@@ -220,13 +220,55 @@ function collideBodies(bodies,held=null){
  }
  return contacts;
 }
+// Distance constraints: point joints with no angular constraint or rigid mesh.
+const MAX_LINKS=240;
+function makeLink(a,b,mode='barra'){
+ if(!a||!b||a===b||!['barra','flexivel'].includes(mode))return null;
+ const rest=Math.hypot(b.x-a.x,b.y-a.y,b.z-a.z);
+ if(!Number.isFinite(rest)||rest<.05)return null;
+ return {a,b,rest,mode};
+}
+function linkError(link){return Math.abs(Math.hypot(link.b.x-link.a.x,link.b.y-link.a.y,link.b.z-link.a.z)-link.rest);}
+function solveLinks(links,held=null){
+ for(const l of links.slice(0,MAX_LINKS)){
+  const {a,b,rest}=l;
+  let dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,dist=Math.hypot(dx,dy,dz);
+  if(!Number.isFinite(dist)||!Number.isFinite(rest)||rest<.05)continue;
+  if(dist<1e-8){dx=1;dy=0;dz=0;}else{dx/=dist;dy/=dist;dz/=dist;}
+  const wa=a===held?0:1/clamp(num(a.mass,1),.08,30),wb=b===held?0:1/clamp(num(b.mass,1),.08,30),sum=wa+wb;
+  if(!sum)continue;
+  const correction=clamp((dist-rest)*(l.mode==='flexivel'?.18:.9),-.6,.6)/sum;
+  const relative=(b.vx-a.vx)*dx+(b.vy-a.vy)*dy+(b.vz-a.vz)*dz;
+  const impulse=relative*(l.mode==='flexivel'?.12:.8)/sum;
+  for(const [k,n] of [['x',dx],['y',dy],['z',dz]]){
+   a[k]=clamp(a[k]+n*correction*wa,-5+a.r,5-a.r);b[k]=clamp(b[k]-n*correction*wb,-5+b.r,5-b.r);
+   a['v'+k]=clamp(a['v'+k]+n*impulse*wa,-12,12);b['v'+k]=clamp(b['v'+k]-n*impulse*wb,-12,12);
+  }
+ }
+}
+// Deterministic nearest-neighbor spanning tree, one connected network when possible.
+function connectBodies(bodies,mode='barra',limit=MAX_LINKS){
+ const list=[...new Set(bodies)].slice(0,40);if(list.length<2)return [];
+ const connected=[list.shift()],links=[];
+ while(list.length&&links.length<Math.min(MAX_LINKS,limit)){
+  let best=null;
+  for(const a of connected)for(let i=0;i<list.length;i++){
+   const l=makeLink(a,list[i],mode);if(l&&(!best||l.rest<best.link.rest))best={link:l,i};
+  }
+  if(!best)break;
+  links.push(best.link);connected.push(list.splice(best.i,1)[0]);
+ }
+ return links;
+}
 function stepWorld(entries,dt,options={}){
  const elapsed=clamp(num(dt),0,.2);if(!elapsed)return 0;
  const steps=Math.max(1,Math.ceil(elapsed/(1/60))),h=elapsed/steps;
  let contacts=0;
+ const present=new Set(entries.map(e=>e.body)),links=Array.isArray(options.links)?options.links.slice(0,MAX_LINKS).filter(l=>l&&present.has(l.a)&&present.has(l.b)):[];
  for(let i=0;i<steps;i++){
   for(const e of entries)if(e.body!==options.held)stepBody(e.body,h,e.gravity,e.wind||0,{gravityStrength:options.gravityStrength,field:e.field||0});
   if(options.collisions)contacts+=collideBodies(entries.map(e=>e.body),options.held);
+  for(let j=0;j<4&&links.length;j++)solveLinks(links,options.held);
  }
  return contacts;
 }
@@ -334,5 +376,5 @@ function commit(s,result,d,engine){let v=validate(result),last=new Set((s.last?.
  s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkError,solveLinks,connectBodies,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
