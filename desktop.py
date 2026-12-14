@@ -1,25 +1,28 @@
-"""CAIN Lab v0.4.3: janela desktop, servidor loopback e encerramento protegido."""
+"""CAIN Lab v0.4.4: janela desktop, servidor loopback e encerramento protegido."""
 import sys
 import threading
 import time
 import json
 import urllib.request
-from http.server import ThreadingHTTPServer
 import server
 
-URL = server.LAB_URL
-
-def verify_startup(base='http://127.0.0.1:8765'):
-    """Do not show a storefront or unrelated service in the desktop window."""
-    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-    with opener.open(base+'/api/health', timeout=5) as response:
-        health = json.load(response)
-    if health != {'service':'CAIN_Lab','version':'0.4.3','entry':'/lab.html'}:
-        raise RuntimeError('Servidor CAIN incorreto; feche versões antigas e tente novamente.')
-    with opener.open(base+'/lab.html?v=043', timeout=5) as response:
-        page = response.read(100000).decode('utf-8')
-    if 'id="world"' not in page or 'id="run"' not in page or 'app.js?v=043' not in page:
-        raise RuntimeError('Interface do laboratório ausente ou incorreta. Extraia o pacote completo.')
+def verify_startup(http):
+    """Validate the exact server just created and return its laboratory URL."""
+    base=server.server_base(http)
+    opener=urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(base+'/api/health',timeout=5) as response:
+            health=json.load(response)
+        if health != {'service':'CAIN_Lab','version':server.VERSION,'entry':'/lab.html','instance':http.instance_id}:
+            raise RuntimeError('Identidade do servidor local não confere.')
+        url=base+server.LAB_PATH
+        with opener.open(url,timeout=5) as response:
+            page=response.read(100000).decode('utf-8')
+        if 'id="world"' not in page or 'id="run"' not in page or 'app.js?v=044' not in page:
+            raise RuntimeError('Interface do laboratório incorreta. Atualize todos os arquivos.')
+        return url
+    except (OSError,ValueError) as exc:
+        raise RuntimeError(f'Falha de comunicação com o servidor iniciado em {base}: {exc}') from exc
 
 
 class CloseGuard:
@@ -63,23 +66,21 @@ class CloseGuard:
 
 def main():
     import webview
-    http = ThreadingHTTPServer(('127.0.0.1', 8765), server.Handler)
-    thread = None
-    try:
-        server.configure_data()
-        thread = threading.Thread(target=http.serve_forever, daemon=True)
+    server.configure_data()
+    with server.data_lease(), server.make_server() as http:
+        thread=threading.Thread(target=http.serve_forever,daemon=True)
         thread.start()
-        verify_startup()
-        webview.settings['ALLOW_DOWNLOADS'] = True
-        window = webview.create_window('CAIN Lab — Laboratório Criativo', URL, width=1440, height=900, min_size=(960, 640))
-        guard = CloseGuard(window)
-        window.events.closing += guard.request
-        webview.start(gui='edgechromium' if sys.platform == 'win32' else None, debug=False)
-    finally:
-        if thread is not None:
+        try:
+            url=verify_startup(http)
+            print('Laboratório local verificado:',url,flush=True)
+            webview.settings['ALLOW_DOWNLOADS']=True
+            window=webview.create_window('CAIN Lab — Laboratório Criativo',url,width=1440,height=900,min_size=(960,640))
+            guard=CloseGuard(window)
+            window.events.closing+=guard.request
+            webview.start(gui='edgechromium' if sys.platform=='win32' else None,debug=False)
+        finally:
             http.shutdown()
             thread.join()
-        http.server_close()
 
 if __name__ == '__main__':
     main()

@@ -1,3 +1,7 @@
+# V0.4.4 — correção HTTP 404 na inicialização
+
+O lançador não usa mais a porta 8765 fixa. O sistema operacional escolhe uma porta livre no endereço local 127.0.0.1; a janela usa exatamente esse endereço e verifica a identidade exclusiva do servidor iniciado. O servidor aceita apenas a origem local da própria porta. Uma trava de sessão impede gravações concorrentes entre instâncias atualizadas. A memória continua no mesmo local. Feche versões antigas antes de atualizar e execute `INICIAR_WINDOWS.bat`.
+
 # V0.4.3 — correção de inicialização
 
 Execute `INICIAR_WINDOWS.bat` na pasta extraída. Na primeira execução ele instala as dependências automaticamente e abre o laboratório em janela própria, diretamente em `/lab.html?v=043`. O lançador verifica a identidade do servidor e a presença da interface antes de abrir a janela. A página pública `index.html` continua sendo apenas uma vitrine, mas não oferece download quando aberta localmente. Não há alteração no formato ou local da memória.
@@ -24,7 +28,7 @@ Experimento local inspirado na ideia de uma entidade criativa dentro de uma sala
 
 ## Iniciar
 
-Extraia o ZIP em uma pasta gravável. No Windows, execute `INICIAR_WINDOWS.bat` (Python 3 necessário). Em outros sistemas: `python3 server.py`. O navegador local abre em http://127.0.0.1:8765. Ollama é opcional; não é necessário para o motor procedural ou para o treinamento acelerado. Use uma única aba de controle por instância para evitar gravações concorrentes de sessões divergentes.
+Extraia o ZIP em uma pasta gravável. No Windows, execute `INICIAR_WINDOWS.bat` (Python 3 necessário). Em outros sistemas: `python3 server.py`. O navegador local abre na porta livre informada pelo servidor. Ollama é opcional; não é necessário para o motor procedural ou para o treinamento acelerado. Use uma única aba de controle por instância para evitar gravações concorrentes de sessões divergentes.
 
 ## Experimento
 

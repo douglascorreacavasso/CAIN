@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock
 import server
-from desktop import CloseGuard, verify_startup, URL
+from desktop import CloseGuard, verify_startup
 
 class DesktopTests(unittest.TestCase):
     def test_migration_and_corruption(self):
@@ -30,20 +30,36 @@ class DesktopTests(unittest.TestCase):
             server.DATA = old
 
     def test_startup_verifies_actual_lab(self):
-        import threading
-        from http.server import ThreadingHTTPServer
+        import json
         from unittest.mock import patch
         from io import BytesIO
-        self.assertTrue(URL.endswith('/lab.html?v=043'))
-        responses=[BytesIO(b'{"service":"CAIN_Lab","version":"0.4.3","entry":"/lab.html"}'),BytesIO(b'<canvas id="world"></canvas><button id="run"></button><script src="app.js?v=043"></script>')]
+        http=Mock(server_port=54321,instance_id='test-instance')
+        good={'service':'CAIN_Lab','version':server.VERSION,'entry':'/lab.html','instance':'test-instance'}
         with patch('desktop.urllib.request.build_opener') as make:
-            make.return_value.open.side_effect=responses
-            verify_startup()
-        responses=[BytesIO(b'{"service":"CAIN_Lab","version":"0.4.3","entry":"/lab.html"}'),BytesIO(b'<a>Baixar programa</a>')]
+            make.return_value.open.side_effect=[BytesIO(json.dumps(good).encode()),BytesIO(b'<canvas id="world"></canvas><button id="run"></button><script src="app.js?v=044"></script>')]
+            self.assertEqual(verify_startup(http),'http://127.0.0.1:54321/lab.html?v=044')
         with patch('desktop.urllib.request.build_opener') as make:
-            make.return_value.open.side_effect=responses
+            make.return_value.open.side_effect=[BytesIO(json.dumps(good).encode()),BytesIO(b'<a>Baixar programa</a>')]
             with self.assertRaises(RuntimeError):
-                verify_startup()
+                verify_startup(http)
+        with patch('desktop.urllib.request.build_opener') as make:
+            make.return_value.open.return_value=BytesIO(json.dumps(dict(good,instance='different')).encode())
+            with self.assertRaises(RuntimeError):
+                verify_startup(http)
+
+    def test_data_lease(self):
+        old=server.DATA
+        try:
+            with tempfile.TemporaryDirectory() as t:
+                server.DATA=pathlib.Path(t)
+                with server.data_lease():
+                    with self.assertRaises(RuntimeError):
+                        with server.data_lease():
+                            self.fail('duplicate writer')
+                with server.data_lease():
+                    pass
+        finally:
+            server.DATA=old
 
     def test_close_confirmed_save(self):
         window = Mock()

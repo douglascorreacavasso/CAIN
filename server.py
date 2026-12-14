@@ -1,8 +1,11 @@
 """CAIN local launcher and optional Ollama bridge. Python standard library only."""
 import json, pathlib, os, shutil, urllib.request, urllib.error, re, webbrowser, threading, sys
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from contextlib import contextmanager
+import secrets
 ROOT=pathlib.Path(__file__).resolve().parent
-LAB_URL='http://127.0.0.1:8765/lab.html?v=043'
+VERSION='0.4.4'
+LAB_PATH='/lab.html?v=044'
 BASE='http://127.0.0.1:11434'
 MAX_BODY=1_500_000
 DATA=ROOT/'data'
@@ -67,20 +70,58 @@ def ollama(path,payload=None,timeout=100):
     # Do not consult environment proxies for local traffic.
     with urllib.request.build_opener(urllib.request.ProxyHandler({})).open(req,timeout=timeout) as r:
         return json.loads(r.read(4_000_000))
+@contextmanager
+def data_lease():
+    """Keep two current-version processes from writing the same memory."""
+    DATA.mkdir(parents=True,exist_ok=True)
+    with (DATA/'instance.lock').open('a+b') as lock:
+        lock.seek(0,os.SEEK_END)
+        if lock.tell()==0:
+            lock.write(b'0')
+            lock.flush()
+        lock.seek(0)
+        try:
+            if sys.platform=='win32':
+                import msvcrt
+                msvcrt.locking(lock.fileno(),msvcrt.LK_NBLCK,1)
+            else:
+                import fcntl
+                fcntl.flock(lock.fileno(),fcntl.LOCK_EX|fcntl.LOCK_NB)
+        except OSError as exc:
+            raise RuntimeError('Outra instância do CAIN já está usando esta memória. Feche-a antes de iniciar.') from exc
+        try:
+            yield
+        finally:
+            lock.seek(0)
+            if sys.platform=='win32':
+                msvcrt.locking(lock.fileno(),msvcrt.LK_UNLCK,1)
+            else:
+                fcntl.flock(lock.fileno(),fcntl.LOCK_UN)
+
+def make_server():
+    # Bind once to a port allocated by the OS, never reuse a hard-coded port.
+    http=ThreadingHTTPServer(('127.0.0.1',0),Handler)
+    http.instance_id=secrets.token_hex(16)
+    return http
+
+def server_base(http):
+    return 'http://127.0.0.1:'+str(http.server_port)
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*a,**kw): super().__init__(*a,directory=str(ROOT),**kw)
     def out(self,data,status=200):
         body=json.dumps(data,ensure_ascii=False).encode();self.send_response(status);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Length',str(len(body)));self.send_header('Cache-Control','no-store');self.end_headers();self.wfile.write(body)
     def local(self):
         host=self.headers.get('Host',''); origin=self.headers.get('Origin','')
-        return host in ('127.0.0.1:8765','localhost:8765') and (not origin or origin in ('http://127.0.0.1:8765','http://localhost:8765'))
+        expected='127.0.0.1:'+str(self.server.server_port)
+        return host==expected and (not origin or origin=='http://'+expected)
     def end_headers(self):
         if self.path.split('?')[0] in ('/','/index.html','/lab.html','/app.js','/core.js','/brain.js','/train.js','/style.css'): self.send_header('Cache-Control','no-store')
         super().end_headers()
     def do_GET(self):
         if not self.local(): return self.out({'error':'Origem inválida'},403)
         if self.path=='/api/health':
-            return self.out({'service':'CAIN_Lab','version':'0.4.3','entry':'/lab.html'})
+            return self.out({'service':'CAIN_Lab','version':VERSION,'entry':'/lab.html','instance':self.server.instance_id})
         if self.path=='/api/models':
             try: self.out({'models':[m['name'] for m in ollama('/api/tags',timeout=3).get('models',[]) if isinstance(m.get('name'),str)]})
             except Exception: self.out({'models':[],'error':'Ollama local indisponível'})
@@ -127,10 +168,10 @@ class Handler(SimpleHTTPRequestHandler):
             try:self.out({'error':str(e)[:180]},502)
             except (BrokenPipeError,ConnectionResetError):pass
 if __name__=='__main__':
-    server=ThreadingHTTPServer(('127.0.0.1',8765),Handler)
     configure_data()
-    print('CAIN: http://127.0.0.1:8765 — Ctrl+C encerra o servidor.')
-    threading.Timer(.4,lambda:webbrowser.open(LAB_URL)).start()
-    try:server.serve_forever()
-    except KeyboardInterrupt:pass
-    finally:server.server_close()
+    with data_lease(), make_server() as http:
+        url=server_base(http)+LAB_PATH
+        print('CAIN:',url,'— Ctrl+C encerra o servidor.',flush=True)
+        threading.Timer(.4,lambda:webbrowser.open(url)).start()
+        try:http.serve_forever()
+        except KeyboardInterrupt:pass
