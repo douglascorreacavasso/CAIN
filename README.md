@@ -1,3 +1,7 @@
+# V0.4.3 — correção de inicialização
+
+Execute `INICIAR_WINDOWS.bat` na pasta extraída. Na primeira execução ele instala as dependências automaticamente e abre o laboratório em janela própria, diretamente em `/lab.html?v=043`. O lançador verifica a identidade do servidor e a presença da interface antes de abrir a janela. A página pública `index.html` continua sendo apenas uma vitrine, mas não oferece download quando aberta localmente. Não há alteração no formato ou local da memória.
+
 # V0.4.2 — memória cognitiva e novidade estrutural
 
 O grafo prioriza estratégias, estímulos, receitas e avaliações sobre criações temporárias. Treinos preservam o nó da última criação observada para manter o vínculo da avaliação humana. A métrica de novidade compara a geometria com as 12 criações recentes, sem considerar apenas a cor; ainda não mede criatividade semântica. O treino permanece local em CPU. Não altera o formato de sessão v2.

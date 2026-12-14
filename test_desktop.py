@@ -3,7 +3,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock
 import server
-from desktop import CloseGuard
+from desktop import CloseGuard, verify_startup, URL
 
 class DesktopTests(unittest.TestCase):
     def test_migration_and_corruption(self):
@@ -28,6 +28,22 @@ class DesktopTests(unittest.TestCase):
                 self.assertEqual(server.read_session(True),a)
         finally:
             server.DATA = old
+
+    def test_startup_verifies_actual_lab(self):
+        import threading
+        from http.server import ThreadingHTTPServer
+        from unittest.mock import patch
+        from io import BytesIO
+        self.assertTrue(URL.endswith('/lab.html?v=043'))
+        responses=[BytesIO(b'{"service":"CAIN_Lab","version":"0.4.3","entry":"/lab.html"}'),BytesIO(b'<canvas id="world"></canvas><button id="run"></button><script src="app.js?v=043"></script>')]
+        with patch('desktop.urllib.request.build_opener') as make:
+            make.return_value.open.side_effect=responses
+            verify_startup()
+        responses=[BytesIO(b'{"service":"CAIN_Lab","version":"0.4.3","entry":"/lab.html"}'),BytesIO(b'<a>Baixar programa</a>')]
+        with patch('desktop.urllib.request.build_opener') as make:
+            make.return_value.open.side_effect=responses
+            with self.assertRaises(RuntimeError):
+                verify_startup()
 
     def test_close_confirmed_save(self):
         window = Mock()

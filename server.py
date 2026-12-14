@@ -2,6 +2,7 @@
 import json, pathlib, os, shutil, urllib.request, urllib.error, re, webbrowser, threading, sys
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 ROOT=pathlib.Path(__file__).resolve().parent
+LAB_URL='http://127.0.0.1:8765/lab.html?v=043'
 BASE='http://127.0.0.1:11434'
 MAX_BODY=1_500_000
 DATA=ROOT/'data'
@@ -78,6 +79,8 @@ class Handler(SimpleHTTPRequestHandler):
         super().end_headers()
     def do_GET(self):
         if not self.local(): return self.out({'error':'Origem inválida'},403)
+        if self.path=='/api/health':
+            return self.out({'service':'CAIN_Lab','version':'0.4.3','entry':'/lab.html'})
         if self.path=='/api/models':
             try: self.out({'models':[m['name'] for m in ollama('/api/tags',timeout=3).get('models',[]) if isinstance(m.get('name'),str)]})
             except Exception: self.out({'models':[],'error':'Ollama local indisponível'})
@@ -127,7 +130,7 @@ if __name__=='__main__':
     server=ThreadingHTTPServer(('127.0.0.1',8765),Handler)
     configure_data()
     print('CAIN: http://127.0.0.1:8765 — Ctrl+C encerra o servidor.')
-    threading.Timer(.4,lambda:webbrowser.open('http://127.0.0.1:8765')).start()
+    threading.Timer(.4,lambda:webbrowser.open(LAB_URL)).start()
     try:server.serve_forever()
     except KeyboardInterrupt:pass
     finally:server.server_close()

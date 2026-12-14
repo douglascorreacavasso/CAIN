@@ -1,20 +1,28 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if not exist .venv\Scripts\pythonw.exe (
-  echo Primeira execucao: execute INSTALAR_WINDOWS.bat.
-  pause
-  exit /b 1
-)
+title CAIN Lab - Iniciar
+if not exist lab.html goto incompleto
+if not exist desktop.py goto incompleto
+if not exist .venv\Scripts\python.exe goto instalar
 .venv\Scripts\python.exe -c "import webview" >nul 2>nul
-if errorlevel 1 (
-  echo Dependencias ausentes. Execute INSTALAR_WINDOWS.bat.
-  pause
-  exit /b 1
-)
+if errorlevel 1 goto instalar
+goto iniciar
+:instalar
+echo Preparando o aplicativo local pela primeira vez...
+call "%~dp0INSTALAR_WINDOWS.bat" /quiet
+if errorlevel 1 goto erro
+:iniciar
+echo Abrindo o laboratorio local CAIN...
 .venv\Scripts\python.exe desktop.py
-if errorlevel 1 (
-  echo Falha ao abrir CAIN. Verifique se WebView2 esta instalado e a porta 8765 livre.
-  pause
-  exit /b 1
-)
+if errorlevel 1 goto erro
+exit /b 0
+:incompleto
+echo Pacote incompleto. Extraia todos os arquivos do ZIP antes de iniciar.
+pause
+exit /b 1
+:erro
+echo Nao foi possivel iniciar CAIN. Veja o erro acima.
+echo Verifique Python, WebView2 e se outra instancia esta aberta.
+pause
+exit /b 1
