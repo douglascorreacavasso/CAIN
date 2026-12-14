@@ -4,6 +4,7 @@ cd /d "%~dp0"
 where node >nul 2>nul || (echo Instale Node.js para executar os testes. & exit /b 1)
 node test_core.js || exit /b 1
 node test_brain.js || exit /b 1
+node test_learning.js || exit /b 1
 node test_recipes.js || exit /b 1
 node test_worker.js || exit /b 1
 where py >nul 2>nul

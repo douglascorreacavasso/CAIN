@@ -1,3 +1,7 @@
+# V0.4.2 — memória cognitiva e novidade estrutural
+
+O grafo prioriza estratégias, estímulos, receitas e avaliações sobre criações temporárias. Treinos preservam o nó da última criação observada para manter o vínculo da avaliação humana. A métrica de novidade compara a geometria com as 12 criações recentes, sem considerar apenas a cor; ainda não mede criatividade semântica. O treino permanece local em CPU. Não altera o formato de sessão v2.
+
 # CAIN Lab v0.4.1 — aplicativo local
 
 **Windows:** execute `INSTALAR_WINDOWS.bat` uma vez (Python 3.10+ e WebView2; internet somente para baixar dependências). Depois execute `INICIAR_WINDOWS.bat`: abre uma janela própria, sem navegador externo. O modo antigo é opcional em `INICIAR_NAVEGADOR_WINDOWS.bat`.
