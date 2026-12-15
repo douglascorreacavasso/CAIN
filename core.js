@@ -757,7 +757,7 @@ function compareFunction(objects,kind,materialMode,seed){
   evaluations.push({seed:v,speed,direction,free,linked,transmission,stability});
  }
  const summarize=k=>{const gains=evaluations.map(e=>e[k]);return {mean:gains.reduce((a,b)=>a+b,0)/gains.length,wins:gains.filter(x=>x>.025).length,consistent:gains.every(x=>x>.025)};};
- return {version:1,context:functionContext(original,materialMode),kind,objects:original.length,source,target,distance,plan,quietFree,quietLinked,evaluations,goals:{transmissao:summarize('transmission'),estabilidade:summarize('stability')},scope:'3D, 0.6 s, sem gravidade, colisões ou campo; quatro condições em cópias independentes'};
+ return {version:1,fingerprint:functionFingerprint(objects),context:functionContext(original,materialMode),kind,objects:original.length,source,target,distance,plan,quietFree,quietLinked,evaluations,goals:{transmissao:summarize('transmission'),estabilidade:summarize('stability')},scope:'3D, 0.6 s, sem gravidade, colisões ou campo; quatro condições em cópias independentes'};
 }
 
 function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.auditLive&&d.regionPlacement){const p=placeRegion(v.objects,roomShape(d.regionPlacement.room),d.regionPlacement.id,s.dimension);v.objects=p.objects;region={...d.regionPlacement,applied:p.applied,scale:p.scale};}let last=new Set((s.last?.signatures||[])),sig=v.objects.map(signature),novelty=1-sig.filter(x=>last.has(x)).length/sig.length;
