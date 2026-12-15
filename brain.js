@@ -393,6 +393,59 @@ function learnFunction(s,item,decision,trial){
  const strategy=node(b,'strategy:function-bench','Bancada funcional causal','strategy'),op=node(b,'function-plan:'+decision.kind,'Mecanismo · '+decision.kind,'recipe'),goal=node(b,'function-goal:'+decision.goal,'Função · '+decision.goal,'concept');
  edge(b,strategy,op,'experimentou');edge(b,op,goal,'ganho causal medido',gain);edge(b,op,goal,won?'efeito consistente':'efeito insuficiente');if(b.last?.creation){edge(b,b.last.creation,op,'ensaiado com');edge(b,b.last.creation,goal,won?'demonstrou no ensaio':'não demonstrou no ensaio');}trim(b);return true;
 }
+
+const TRANSFER_WINDOW=12;
+const FUNCTION_CONTEXTS=['uniforme','variado'].flatMap(m=>['2-4','5-8','9-12'].map(n=>'bench1|3D|'+m+'|'+n));
+function transferRows(s,context){
+ if(!FUNCTION_CONTEXTS.includes(context))return [];
+ const raw=brain(s).functionTransfer?.[context],rows=[];
+ for(const kind of C.FUNCTION_PLANS)for(const goal of C.FUNCTION_GOALS){
+  const id=kind+'|'+goal,record=raw?.[id],seen=new Set(),history=[];
+  if(Array.isArray(record))for(const v of record.slice(-TRANSFER_WINDOW)){
+   if(!v||typeof v.fingerprint!=='string'||!v.fingerprint.length||v.fingerprint.length>4096||seen.has(v.fingerprint)||!Number.isFinite(v.gain)||Math.abs(v.gain)>1||typeof v.won!=='boolean')continue;
+   seen.add(v.fingerprint);history.push({fingerprint:v.fingerprint,gain:v.gain,won:v.won});
+  }
+  if(!history.length)continue;
+  const n=history.length,wins=history.filter(v=>v.won).length,mean=history.reduce((a,v)=>a+v.gain,0)/n;
+  rows.push({id,kind,goal,context,n,wins,mean,ready:n>=4&&wins/n>=.75&&mean>.025,history});
+ }
+ return rows;
+}
+function toolCatalog(s){
+ const rows=[];for(const context of FUNCTION_CONTEXTS){
+  const transfer=transferRows(s,context);
+  for(const v of functionStats(s,context)){
+   const id=v.kind+'|'+v.goal,t=transfer.find(x=>x.id===id);
+   if(v.promoted||t)rows.push({id,context,kind:v.kind,goal:v.goal,discovery:v,transfer:t||null,ready:!!(v.promoted&&t?.ready)});
+  }
+ }
+ return rows;
+}
+function chooseTransfer(s,objects,materialMode,r=Math.random){
+ const context=C.functionContext(objects,materialMode),fingerprint=C.functionFingerprint(objects);
+ if(!fingerprint)return null;
+ const candidates=toolCatalog(s).filter(x=>x.context===context&&x.discovery.promoted&&!x.transfer?.history.some(v=>v.fingerprint===fingerprint));
+ if(!candidates.length)return null;
+ const min=Math.min(...candidates.map(x=>x.transfer?.n||0)),pool=candidates.filter(x=>(x.transfer?.n||0)===min);
+ const x=pool[Math.min(pool.length-1,Math.floor(r()*pool.length))];
+ return {kind:x.kind,goal:x.goal,context,fingerprint,priorReady:x.ready};
+}
+function learnTransfer(s,item,decision,trial,materialMode){
+ if(!item||item!==s.last||!item.audit||item.audit.toolTransfer||!decision||!FUNCTION_CONTEXTS.includes(decision.context)||trial?.version!==1||trial.skipped||trial.kind!==decision.kind||trial.context!==decision.context||!Array.isArray(trial.evaluations)||trial.evaluations.length!==3)return false;
+ if(!Array.isArray(item.preview)||C.functionContext(item.preview,materialMode)!==decision.context||C.functionFingerprint(item.preview)!==decision.fingerprint)return false;
+ const candidate=toolCatalog(s).find(x=>x.context===decision.context&&x.kind===decision.kind&&x.goal===decision.goal&&x.discovery.promoted);
+ if(!candidate||candidate.transfer?.history.some(v=>v.fingerprint===decision.fingerprint))return false;
+ const metric=decision.goal==='transmissao'?'transmission':'stability',values=trial.evaluations.map(e=>e[metric]);
+ if(new Set(trial.evaluations.map(e=>e.seed)).size!==3||trial.evaluations.some(e=>!Number.isInteger(e.seed)||e.seed<0||e.seed>4294967295)||values.some(v=>!Number.isFinite(v)||Math.abs(v)>1))return false;
+ const gain=values.reduce((a,b)=>a+b,0)/3,won=values.every(v=>v>.025),b=brain(s);
+ const all=b.functionTransfer||(b.functionTransfer={}),bucket=all[decision.context]||(all[decision.context]={});
+ bucket[candidate.id]=[...(candidate.transfer?.history||[]),{fingerprint:decision.fingerprint,gain,won}].slice(-TRANSFER_WINDOW);
+ const status=transferRows(s,decision.context).find(x=>x.id===candidate.id);
+ item.audit.toolTransfer={decision,trial,gain,won,status:{n:status.n,wins:status.wins,mean:status.mean,ready:status.ready},applied:false};
+ const tool=node(b,'tool:bench:'+decision.context+':'+candidate.id,'Ferramenta · '+decision.kind+' / '+decision.goal,'recipe'),goal=node(b,'function-goal:'+decision.goal,'Função · '+decision.goal,'concept');
+ edge(b,tool,goal,'transferência medida',gain);edge(b,tool,goal,won?'transferência favorável':'transferência insuficiente');
+ if(b.last?.creation)edge(b,b.last.creation,tool,'retestou ferramenta');trim(b);return true;
+}
 function recordObjectLifecycle(b,item,creation){
  const lifecycle=item.audit?.objectLifecycle;if(!lifecycle)return;
  const experiment=item.audit.reuse,ids=[];
@@ -429,5 +482,5 @@ function shareRegions(sender,receiver,senderId){
 }
 function recordExploration(s,id){if(!/^[012-]+,[012-]+,[012-]+$/.test(id)||!id.split(',').every(k=>['-1','0','1'].includes(k)))return false;const b=brain(s),v=b.explorationVisits||(b.explorationVisits={});v[id]=Math.min(1000000,(v[id]||0)+1);const n=node(b,'region:'+id,'Região '+id,'input'),m=node(b,'strategy:explore','Exploração espacial','strategy');edge(b,m,n,'visitou');trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;brain(copy).behavior={};return copy;}
-const api={functionStats,chooseFunction,learnFunction,curiosityStats,sourceId,recallDecision,observeVisual,behaviorProfile,chooseRegion,learnRegion,shareRegions,maxColdNodes,maxColdEdges,recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
+const api={toolCatalog,chooseTransfer,learnTransfer,transferRows,functionStats,chooseFunction,learnFunction,curiosityStats,sourceId,recallDecision,observeVisual,behaviorProfile,chooseRegion,learnRegion,shareRegions,maxColdNodes,maxColdEdges,recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);
