@@ -726,6 +726,16 @@ function functionTrial(objects,plan,source,target,velocity,materialMode){
  const p=objects[target],q=bodies[target];
  return {target:[q.x-p.x,q.y-p.y,q.z-p.z],retention:geometryRetention(objects,bodies),maxError:Math.max(0,...links.map(linkError))};
 }
+
+ // Fingerprint of the sampled geometry: sorted kinds, sizes and pair distances.
+function functionFingerprint(objects){
+ const o=functionGeometry(objects);if(o.length<2)return null;
+ const q=v=>Math.round(v*1000),label=x=>x.kind+':'+q(x.size),pairs=[];
+ for(let i=0;i<o.length;i++)for(let j=0;j<i;j++){
+  const a=o[i],b=o[j];pairs.push([label(a),label(b)].sort().join('/')+':'+q(Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)));
+ }
+ return o.map(label).sort().join(',')+'|'+pairs.sort().join(',');
+}
 function compareFunction(objects,kind,materialMode,seed){
  if(!FUNCTION_PLANS.includes(kind))throw Error('Plano funcional inválido');
  const original=functionGeometry(objects);if(original.length<2)return {version:1,skipped:true,reason:'São necessários dois objetos.'};
@@ -763,5 +773,5 @@ function commit(s,result,d,engine){let v=validate(result);let region=null;if(d.a
  if(region&&item.audit)item.audit.regionPlacement=region;s.last=item;s.archive.push(item);s.archive=s.archive.slice(-DNA.maxArchive);if(s.archive.length>30)delete s.archive[s.archive.length-31].preview;return item;}
 function feedback(s,score){if(!s.last)return;const m=s.last.mode;s.preferences[m]=clamp((s.preferences[m]||0)+clamp(score,-1,1),-5,5);}
 function demand(s){s.pressure=clamp(s.pressure+8,0,100);}
-const api={DNA,TYPES,RECIPES,ensureObjectIds,restoreObjects,reuseWorld,FUNCTION_PLANS,FUNCTION_GOALS,functionContext,compareFunction,curiousWorld,curiosityMemory,CURIOSITY_MEMORY_LIMIT,CURIOSITY_BUDGET,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,REPLAY_MAX_FRAMES,REPLAY_MAX_OBJECTS,REPLAY_FRAME_OBJECTS,replayFrame,validateReplay,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
+const api={DNA,TYPES,RECIPES,ensureObjectIds,restoreObjects,reuseWorld,FUNCTION_PLANS,FUNCTION_GOALS,functionContext,functionFingerprint,compareFunction,curiousWorld,curiosityMemory,CURIOSITY_MEMORY_LIMIT,CURIOSITY_BUDGET,clamp,rng,hash,state,accept,decide,procedural,validate,commit,spatial,observeRoom,LAYOUTS,layoutCreation,MATERIALS,materialName,setMaterial,physicalBody,GRAVITY_MODES,roomCapacity,objectCapacity,regionCells,explorationTarget,placeRegion,roomShape,defaultRoom,roomVertices,roomHull,editRoomCorner,roomPoint,roomPlanes,constrainRoom,sanitizeZones,regionalGravity,gravityVector,stepBody,fieldAcceleration,stepWorld,collideBodies,MAX_LINKS,makeLink,linkTarget,linkError,advanceMotors,solveLinks,connectBodies,STRUCTURES,structurePlan,instantiateStructure,structuralTrial,compareStructure,MOTOR_PHASES,MOTOR_FREQS,MOTOR_AMPS,validMotorGenome,motorGenomeId,motorPlan,motorTrial,compareMotorGenome,throwBody,TOOLS,toolImpulse,trialTool,compareTool,COMBINATIONS,combinationId,validCombination,compositeImpulse,compareCombination,SEQUENCE_OBJECTIVES,SEQUENCE_DELAYS,SEQUENCE_GAINS,validSequence,sequenceId,sequenceTrial,compareSequence,geometryRetention,GEOMETRY_BASES,GEOMETRY_SCALES,GEOMETRY_SPACING,GEOMETRY_AXES,validGenome,genomeId,geometryPair,geometryClearance,shapeDescriptor,validDescriptor,shapeDistance,visualFeatures,REPLAY_MAX_FRAMES,REPLAY_MAX_OBJECTS,REPLAY_FRAME_OBJECTS,replayFrame,validateReplay,signature,feedback,demand};if(typeof module!=='undefined')module.exports=api;else root.Cain=api;
 })(globalThis);
