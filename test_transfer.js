@@ -19,3 +19,17 @@ assert(!B.chooseTransfer(s,sample(20),'variado',r));
 const fixture=JSON.parse(JSON.stringify(s));fixture.brain.functionTransfer[tool.context][tool.id]=tool.transfer.history.map(v=>({...v,won:true,gain:.2}));assert(B.toolCatalog(fixture)[0].ready);
 fixture.brain.functionTransfer[tool.context][tool.id]=tool.transfer.history.map((v,i)=>({...v,won:i<2,gain:i<2?.2:-.2}));assert(!B.toolCatalog(fixture)[0].ready);
 console.log(JSON.stringify({discoveryBatches:3,transferBatches:count,wins,losses:count-wins,retained:tool.transfer.n,retainedWins:tool.transfer.wins,qualified:tool.ready,duplicateProtection:true,demotionRule:true,passed:true}));
+
+ // Independent physical positive control: two connected bodies, varied radii.
+const positive=C.state(),rr=C.rng(222);
+function pair(i){return [{kind:'cube',x:-1,y:0,z:0,size:.2+i*.01,color:'#ffffff'},{kind:'cube',x:1,y:0,z:0,size:.25,color:'#ffffff'}];}
+function pCreate(i){const d=B.decide(positive,rr);d.action='add';d.auditLive={agentId:1,worldOtherCount:0};return B.commit(positive,{title:'pair',objects:pair(i),action:'add'},d,'procedural');}
+for(let i=0;i<3;i++){const item=pCreate(0),decision={kind:'corrente',goal:'transmissao',context:C.functionContext(item.preview,material)};assert(B.learnFunction(positive,item,decision,C.compareFunction(item.preview,decision.kind,material,i+50)));}
+for(let i=1;i<=6;i++){
+ const item=pCreate(i),decision=B.chooseTransfer(positive,item.preview,material,rr);assert(decision);
+ const actual=C.compareFunction(item.preview,decision.kind,material,i+200);
+ assert(!B.learnTransfer(positive,item,decision,C.compareFunction(pair(i+1),decision.kind,material,i+200),material));
+ assert(B.learnTransfer(positive,item,decision,actual,material));
+}
+const qualified=B.toolCatalog(positive)[0];assert(qualified.ready);assert.equal(qualified.transfer.wins,6);
+console.log(JSON.stringify({positiveDiscoveryBatches:3,positiveTransferBatches:6,wins:qualified.transfer.wins,qualified:qualified.ready,wrongGeometryRejected:true}));
