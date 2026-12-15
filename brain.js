@@ -432,7 +432,7 @@ function chooseTransfer(s,objects,materialMode,r=Math.random){
 }
 function learnTransfer(s,item,decision,trial,materialMode){
  if(!item||item!==s.last||!item.audit||item.audit.toolTransfer||!decision||!FUNCTION_CONTEXTS.includes(decision.context)||trial?.version!==1||trial.skipped||trial.kind!==decision.kind||trial.context!==decision.context||!Array.isArray(trial.evaluations)||trial.evaluations.length!==3)return false;
- if(!Array.isArray(item.preview)||C.functionContext(item.preview,materialMode)!==decision.context||C.functionFingerprint(item.preview)!==decision.fingerprint)return false;
+ if(!Array.isArray(item.preview)||C.functionContext(item.preview,materialMode)!==decision.context||C.functionFingerprint(item.preview)!==decision.fingerprint||trial.fingerprint!==decision.fingerprint)return false;
  const candidate=toolCatalog(s).find(x=>x.context===decision.context&&x.kind===decision.kind&&x.goal===decision.goal&&x.discovery.promoted);
  if(!candidate||candidate.transfer?.history.some(v=>v.fingerprint===decision.fingerprint))return false;
  const metric=decision.goal==='transmissao'?'transmission':'stability',values=trial.evaluations.map(e=>e[metric]);
