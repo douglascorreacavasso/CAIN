@@ -4,3 +4,5 @@ __pycache__/
 .venv/
 *.tmp
 test-ui.png
+instalador_gerado/
+_build_instalador/
