@@ -6,3 +6,4 @@ __pycache__/
 test-ui.png
 instalador_gerado/
 _build_instalador/
+dist/

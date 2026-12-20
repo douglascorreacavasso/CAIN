@@ -1,0 +1,25 @@
+{
+  "entrada": "desktop.py",
+  "janela": true,
+  "requirements": [
+    "requirements-desktop.txt"
+  ],
+  "incluir": [
+    "desktop.py",
+    "server.py",
+    "native_bridge.py",
+    "cognitive_store.py",
+    "index.html",
+    "lab.html",
+    "app.js",
+    "brain.js",
+    "core.js",
+    "train.js",
+    "native_transport.js",
+    "style.css"
+  ],
+  "importar": [
+    "webview"
+  ],
+  "nome_dados": "CAIN_Lab"
+}
