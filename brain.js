@@ -455,18 +455,62 @@ function recordObjectLifecycle(b,item,creation){
 }
 function recipeLearn(b,k,reward){if(!C.RECIPES.includes(k))return;const stats=b.recipeStats||(b.recipeStats={});const a=stats[k]||(stats[k]={n:0,mean:0});a.n++;a.mean=clip(a.mean+(reward-a.mean)*.08,-1,1);}
 function commit(s,result,d,engine,simulation=false){let history=s.archive.slice(-12),item=C.commit(s,result,d,engine),b=brain(s);item.novelty=structuralNovelty(item.signatures,history);if(!simulation)delete b.pinnedLive;b.experience++;if(simulation)b.simulated++;else behaviorEvent(s,'creations',d.mode);let m=node(b,'mode:'+d.mode,d.mode,'strategy'), c=node(b,simulation?'simulation:'+d.mode+':'+(item.recipe||'outra'):'creation:'+b.experience,simulation?'Treino · '+d.mode+' · '+(item.recipe||'outra'):item.title,simulation?'strategy':'creation');edge(b,m,c,'gerou');if(d.offered||d.source){let a=d.offered||d.source,i=node(b,sourceId(a),a.name,'input');edge(b,i,c,item.source?'utilizado':'ignorado');if(item.source)edge(b,i,m,'inspirou');}for(let k of new Set(result.objects.map(o=>o.kind))){let n=node(b,'shape:'+k,k,'shape');edge(b,m,n,'combinou');edge(b,c,n,'contém');}let x=d.features||features(s,d);b.counts[d.mode]++;let reward=(item.novelty-.5)*.8-.15*(s.archive.slice(-5,-1).filter(a=>a.mode===d.mode).length/4);learn(b,d.mode,x,reward,.035);if(item.recipe){const rec=node(b,'recipe:'+item.recipe,item.recipe,'recipe');edge(b,m,rec,'escolheu');edge(b,rec,c,'compôs');recipeLearn(b,item.recipe,reward);}b.last={recipe:item.recipe,mode:d.mode,x,creation:c,source:item.source&&d.source?sourceId(d.source):null};if(!simulation){recordObjectLifecycle(b,item,c);recordCuriosity(s,item,c);}trim(b);return item;}
-function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.regionPlacement&&!s.last.audit.regionPlacement.feedback){if(learnRegion(s,s.last.audit.regionPlacement,value))s.last.audit.regionPlacement.feedback=clip(value,-1,1);}if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;behaviorEvent(s,value>0?'positive':'negative',mode);let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');const event=node(b,'feedback-event:'+b.feedback,'Avaliação '+b.feedback+' · '+(value>0?'Gostei':'Não gostei'),'feedback');edge(b,event,f,'tipo de avaliação');edge(b,'mode:'+mode,event,'avaliado');if(b.nodes[creation])edge(b,creation,event,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
+function feedback(s,value){let b=brain(s);if(!b.last||!s.last)return false;C.feedback(s,value);if(s.last.audit?.regionPlacement&&!Number.isFinite(s.last.audit.regionPlacement.feedback)){if(learnRegion(s,s.last.audit.regionPlacement,value))s.last.audit.regionPlacement.feedback=clip(value,-1,1);}if(s.last.audit?.placement&&!s.last.audit.placement.feedback){if(learnLayout(s,s.last.audit.placement,value))s.last.audit.placement.feedback=clip(value,-1,1);}let {mode,x,creation,source}=b.last;learn(b,mode,x,clip(value,-1,1),.16);recipeLearn(b,b.last.recipe,clip(value,-1,1));b.feedback++;behaviorEvent(s,value>0?'positive':'negative',mode);let f=node(b,value>0?'feedback:yes':'feedback:no',value>0?'Gostei':'Não gostei','feedback');node(b,'mode:'+mode,mode,'strategy');if(b.nodes[creation])edge(b,creation,f,'avaliado');edge(b,'mode:'+mode,f,'avaliado');const event=node(b,'feedback-event:'+b.feedback,'Avaliação '+b.feedback+' · '+(value>0?'Gostei':'Não gostei'),'feedback');edge(b,event,f,'tipo de avaliação');edge(b,'mode:'+mode,event,'avaliado');if(b.nodes[creation])edge(b,creation,event,'avaliado');if(source&&b.nodes[source])edge(b,source,'mode:'+mode,'inspirou',value);trim(b);return true;}
 function chooseRegion(s,room,dimension,r=Math.random){
  const cells=C.regionCells(room,dimension),memory=brain(s).regionPreferences?.[dimension]||{};
  const scores=Object.fromEntries(cells.map(c=>[c.id,(Number.isFinite(memory[c.id]?.mean)?clip(memory[c.id].mean,-1,1):0)+.3/Math.sqrt(1+(memory[c.id]?.n||0))]));
  const roll=r(),epsilon=.3,maximum=Math.max(...Object.values(scores)),pool=roll<epsilon?cells:cells.filter(c=>scores[c.id]===maximum);
  return {id:pool[Math.min(pool.length-1,Math.floor(r()*pool.length))].id,dimension,room:{...room},policy:roll<epsilon?'exploração':'preferência e novidade',scores,roll};
 }
+// Experimental contextual reuse. Fixed state bound: 2 dimensions × 3 shapes × 2 sizes × ≤27 cells.
+const REGION_VERSION=1, REGION_RATE=.12, REGION_MIN=6;
+function regionContext(room,dimension){
+ const shape=room.corners?'hull':room.sy||room.sz?'shear':'regular';
+ return [dimension,shape,Math.min(room.x,room.y,dimension===3?room.z:room.y)<5?'compact':'wide'].join(':');
+}
+function regionEvidence(stats){
+ return stats&&Number.isSafeInteger(stats.n)&&stats.n>0&&stats.n<=1000000&&Number.isFinite(stats.mean)&&Math.abs(stats.mean)<=1;
+}
+function chooseContextRegion(s,room,dimension,result,r=Math.random){
+ room=C.roomShape(room);
+ const base=chooseRegion(s,room,dimension,r),context=regionContext(room,dimension),meta={version:REGION_VERSION,context,baseline:base.id,used:false,reason:'exploração nativa'};
+ const out={...base,contextLearning:meta};
+ if(base.roll<.3)return out;
+ const b=brain(s),model=b.contextRegionLearning,stats=model?.version===REGION_VERSION?model.contexts?.[context]:null;
+ const baseline=stats?.[base.id];
+ meta.reason='sem evidência comparável';
+ if(!regionEvidence(baseline)||baseline.n<REGION_MIN)return out;
+ const candidates=C.regionCells(room,dimension).filter(c=>c.id!==base.id&&regionEvidence(stats?.[c.id])&&stats[c.id].n>=REGION_MIN)
+   .map(c=>({id:c.id,gain:stats[c.id].mean-baseline.mean-.25*(1/Math.sqrt(Math.min(24,stats[c.id].n))+1/Math.sqrt(Math.min(24,baseline.n)))}))
+   .filter(c=>c.gain>.15).sort((a,b)=>b.gain-a.gain||a.id.localeCompare(b.id));
+ if(!candidates.length)return out;
+ const objects=C.validate(result).objects;
+ if(!objects.length)return out;
+ const original=C.placeRegion(objects,room,base.id,dimension);
+ meta.reason='rejeitado pela geometria nativa';
+ for(const c of candidates){
+  const proposed=C.placeRegion(objects,room,c.id,dimension);
+  if(!proposed.applied||(original.applied&&proposed.scale+1e-9<original.scale))continue;
+  return {...out,id:c.id,policy:'reuso contextual experimental',contextLearning:{...meta,used:true,reason:'feedback próprio + encaixe nativo',gain:c.gain,baselineScale:original.scale,selectedScale:proposed.scale}};
+ }
+ return out;
+}
+function learnContextRegion(b,d,value){
+ const a=d.contextLearning;
+ if(a?.version!==REGION_VERSION||a.context!==regionContext(C.roomShape(d.room),d.dimension))return;
+ const model=b.contextRegionLearning||(b.contextRegionLearning={version:REGION_VERSION,contexts:{}});
+ if(model.version!==REGION_VERSION||!model.contexts||typeof model.contexts!=='object'||Array.isArray(model.contexts))return; // preserve saves from later model versions
+ let ctx=model.contexts[a.context];if(!ctx||typeof ctx!=='object'||Array.isArray(ctx))ctx=model.contexts[a.context]={};
+ const old=ctx[d.id],n=regionEvidence(old)?old.n:0,mean=n?old.mean:0;
+ ctx[d.id]={n:Math.min(1000000,n+1),mean:clip(mean+(clip(value,-1,1)-mean)*Math.max(REGION_RATE,1/(n+1)),-1,1)};
+ const m=node(b,'region-context:'+a.context,'Contexto regional '+a.context,'strategy'),target=node(b,'region:'+d.id,'Região '+d.id,'input');
+ edge(b,m,target,'avaliação contextual de região',clip(value,-1,1));
+}
 function learnRegion(s,d,value){
  if(!d||d.applied!==true||![2,3].includes(d.dimension)||!C.regionCells(C.roomShape(),d.dimension).some(c=>c.id===d.id)||!Number.isFinite(value))return false;
  const b=brain(s),mem=b.regionPreferences||(b.regionPreferences={}),bucket=mem[d.dimension]||(mem[d.dimension]={}),v=bucket[d.id]||(bucket[d.id]={n:0,mean:0});
  if(!Number.isFinite(v.mean)||!Number.isSafeInteger(v.n)||v.n<0){v.n=0;v.mean=0;}v.n=Math.min(1000000,v.n+1);v.mean=clip(v.mean+(clip(value,-1,1)-v.mean)/Math.min(100,v.n),-1,1);
- const n=node(b,'region:'+d.id,'Região '+d.id,'input'),m=node(b,'strategy:regional-build','Construção regional','strategy');edge(b,m,n,'avaliação de região',value);trim(b);return true;
+ const n=node(b,'region:'+d.id,'Região '+d.id,'input'),m=node(b,'strategy:regional-build','Construção regional','strategy');edge(b,m,n,'avaliação de região',value);learnContextRegion(b,d,value);trim(b);return true;
 }
 // Share only observed regional arrivals, never another entity's personal feedback.
 function shareRegions(sender,receiver,senderId){
@@ -482,5 +526,5 @@ function shareRegions(sender,receiver,senderId){
 }
 function recordExploration(s,id){if(!/^[012-]+,[012-]+,[012-]+$/.test(id)||!id.split(',').every(k=>['-1','0','1'].includes(k)))return false;const b=brain(s),v=b.explorationVisits||(b.explorationVisits={});v[id]=Math.min(1000000,(v[id]||0)+1);const n=node(b,'region:'+id,'Região '+id,'input'),m=node(b,'strategy:explore','Exploração espacial','strategy');edge(b,m,n,'visitou');trim(b);return true;}
 function fork(s){let copy=JSON.parse(JSON.stringify(s));copy.objects=[];copy.last=null;brain(copy).last=null;delete brain(copy).pinnedLive;brain(copy).behavior={};return copy;}
-const api={toolCatalog,chooseTransfer,learnTransfer,transferRows,functionStats,chooseFunction,learnFunction,curiosityStats,sourceId,recallDecision,observeVisual,behaviorProfile,chooseRegion,learnRegion,shareRegions,maxColdNodes,maxColdEdges,recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
+const api={toolCatalog,chooseTransfer,learnTransfer,transferRows,functionStats,chooseFunction,learnFunction,curiosityStats,sourceId,recallDecision,observeVisual,behaviorProfile,chooseRegion,chooseContextRegion,learnRegion,shareRegions,maxColdNodes,maxColdEdges,recordExploration,brain,offer,decide,commit,feedback,fork,features,predict,structuralNovelty,chooseLayout,learnLayout,layoutContext,chooseTool,learnTool,toolContext,combinationStats,chooseCombination,learnCombination,sequenceStats,chooseSequence,learnSequence,genomeStats,chooseGenome,compareGenome,learnGenome,structureStats,chooseStructure,learnStructure,motorStats,chooseMotorGenome,learnMotorGenome,maxNodes,maxEdges};if(typeof module!=='undefined')module.exports=api;else root.Brain=api;
 })(globalThis);

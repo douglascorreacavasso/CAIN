@@ -1,0 +1,54 @@
+{
+  "train": 576,
+  "holdoutN": 192,
+  "trainRecipes": [
+    "espiral",
+    "rede",
+    "ondas",
+    "anéis"
+  ],
+  "holdoutRecipes": [
+    "simetria",
+    "torres",
+    "órgão",
+    "portal"
+  ],
+  "rows": [
+    {
+      "dimension": 2,
+      "shape": "regular",
+      "n": 48,
+      "baseScore": -1,
+      "modelScore": 22,
+      "switched": 18,
+      "worstReverseDelta": -23
+    },
+    {
+      "dimension": 2,
+      "shape": "shear",
+      "n": 48,
+      "baseScore": 1,
+      "modelScore": 19,
+      "switched": 11,
+      "worstReverseDelta": -18
+    },
+    {
+      "dimension": 3,
+      "shape": "regular",
+      "n": 48,
+      "baseScore": -1,
+      "modelScore": 29,
+      "switched": 23,
+      "worstReverseDelta": -30
+    },
+    {
+      "dimension": 3,
+      "shape": "shear",
+      "n": 48,
+      "baseScore": 1,
+      "modelScore": 23,
+      "switched": 15,
+      "worstReverseDelta": -22
+    }
+  ]
+}
