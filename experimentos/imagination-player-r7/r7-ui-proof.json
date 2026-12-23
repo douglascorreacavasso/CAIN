@@ -1,0 +1,10 @@
+{
+  "realEdge": true,
+  "examples": 3,
+  "panels": 9,
+  "maps": 8,
+  "abstention": 1,
+  "errors": [],
+  "networkBlocked": true,
+  "scope": "static trace proof, not a playable export"
+}

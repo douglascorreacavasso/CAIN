@@ -1,0 +1,120 @@
+{
+  "scope": "actual PLAYER NPC runtime, synthetic original room tasks, no human evaluation",
+  "n": 60,
+  "attemptsPerGenerator": 720,
+  "trainPairs": 689,
+  "trainCovered": 96,
+  "calCovered": 48,
+  "calExamples": 48,
+  "margin": 0.05684148696395719,
+  "arms": {
+    "unconditioned": {
+      "valid": 53,
+      "utility": 0.5654886499402629,
+      "coverage": 0.8308185917447105,
+      "noveltyDiversity": 0.47180435931684517,
+      "duplicateBlocked": 53
+    },
+    "conditioned": {
+      "valid": 60,
+      "utility": 0.6308333333333335,
+      "coverage": 0.9370274020117929,
+      "noveltyDiversity": 0.40080246118306917,
+      "duplicateBlocked": 60
+    },
+    "learned": {
+      "valid": 60,
+      "utility": 0.6775,
+      "coverage": 0.9221297259798819,
+      "noveltyDiversity": 0.42982059329467037,
+      "duplicateBlocked": 60
+    }
+  },
+  "families": {
+    "observatory": {
+      "unconditioned": {
+        "valid": 23,
+        "utility": 0.4957921146953405,
+        "coverage": 0.7171696149843912,
+        "noveltyDiversity": 0.46197776331756796,
+        "duplicateBlocked": 23
+      },
+      "conditioned": {
+        "valid": 30,
+        "utility": 0.6333333333333333,
+        "coverage": 0.9332986472424558,
+        "noveltyDiversity": 0.4172914082386698,
+        "duplicateBlocked": 30
+      },
+      "learned": {
+        "valid": 30,
+        "utility": 0.66,
+        "coverage": 0.9252514741588624,
+        "noveltyDiversity": 0.44212099162200563,
+        "duplicateBlocked": 30
+      }
+    },
+    "quays": {
+      "unconditioned": {
+        "valid": 30,
+        "utility": 0.6351851851851852,
+        "coverage": 0.9444675685050292,
+        "noveltyDiversity": 0.4743241689570292,
+        "duplicateBlocked": 30
+      },
+      "conditioned": {
+        "valid": 30,
+        "utility": 0.6283333333333335,
+        "coverage": 0.9407561567811307,
+        "noveltyDiversity": 0.39010975787040664,
+        "duplicateBlocked": 30
+      },
+      "learned": {
+        "valid": 30,
+        "utility": 0.6950000000000002,
+        "coverage": 0.9190079778009019,
+        "noveltyDiversity": 0.39616942144325484,
+        "duplicateBlocked": 30
+      }
+    }
+  },
+  "coverageGain": 7,
+  "better": {
+    "delta": 0.04666666666666666,
+    "ci95": [
+      0.03166666666666667,
+      0.0625
+    ],
+    "wins": 25,
+    "losses": 0,
+    "ties": 35,
+    "regression": 0
+  },
+  "overall": {
+    "delta": 0.11201135005973716,
+    "ci95": [
+      0.06281302270011947,
+      0.1698757467144564
+    ],
+    "wins": 32,
+    "losses": 5,
+    "ties": 23,
+    "regression": 0
+  },
+  "changeCount": 25,
+  "certifiedBefore": 124,
+  "certifiedAfter": 656,
+  "promotion": false,
+  "gates": {
+    "support": true,
+    "coverageGain": true,
+    "validity": true,
+    "learnedUtility": true,
+    "overallUtility": true,
+    "changes": true,
+    "diversity": true,
+    "coverage": true,
+    "families": true,
+    "duplicate": true
+  }
+}
