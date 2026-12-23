@@ -18,6 +18,7 @@
     "native_transport.js",
     "imagination.js",
     "imagination_ui.js",
+    "imagination_niches.js",
     "style.css"
   ],
   "importar": [
