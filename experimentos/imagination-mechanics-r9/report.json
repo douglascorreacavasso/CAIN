@@ -1,0 +1,45 @@
+{
+  "train": 48,
+  "hold": 32,
+  "proposals": 960,
+  "trainEvents": 576,
+  "changed": 30,
+  "wins": 20,
+  "losses": 8,
+  "ties": 4,
+  "baseline": {
+    "feasible": 18,
+    "meanReward": 0.6300681611568014,
+    "compound": 4,
+    "interacting": 0,
+    "unique": 32,
+    "diversity": 0.7976028811534612
+  },
+  "learned": {
+    "feasible": 19,
+    "meanReward": 0.6058145050777779,
+    "compound": 0,
+    "interacting": 0,
+    "unique": 32,
+    "diversity": 0.6611653178462865
+  },
+  "rollback": {
+    "feasible": 17,
+    "meanReward": 0.5554815843633614,
+    "compound": 0,
+    "interacting": 0,
+    "unique": 32,
+    "diversity": 0.6581295276624979
+  },
+  "gates": {
+    "quality": false,
+    "feasibility": true,
+    "diversity": false,
+    "novelty": true,
+    "paired": true,
+    "policyChange": true,
+    "interactions": true
+  },
+  "passed": false,
+  "limitations": "Independent BFS transition validation and simulated feedback; no human preference, general creativity, PLAYER native export or neural learning."
+}

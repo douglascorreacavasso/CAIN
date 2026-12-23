@@ -1,0 +1,149 @@
+{
+  "seed": 5909433,
+  "q": {
+    "schema": "cain-mechanics-level/1",
+    "mode": "compound",
+    "N": 9,
+    "start": 79,
+    "exit": 1,
+    "key": 37,
+    "sw": 68,
+    "gate": 24,
+    "bridge": 51,
+    "walls": [
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      25,
+      26,
+      32,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      52,
+      53,
+      66
+    ],
+    "target": 23,
+    "index": 11
+  },
+  "path": [
+    {
+      "cell": 79,
+      "mask": 0
+    },
+    {
+      "cell": 78,
+      "mask": 0
+    },
+    {
+      "cell": 77,
+      "mask": 0
+    },
+    {
+      "cell": 68,
+      "mask": 2
+    },
+    {
+      "cell": 69,
+      "mask": 2
+    },
+    {
+      "cell": 60,
+      "mask": 2
+    },
+    {
+      "cell": 51,
+      "mask": 2
+    },
+    {
+      "cell": 42,
+      "mask": 2
+    },
+    {
+      "cell": 41,
+      "mask": 2
+    },
+    {
+      "cell": 40,
+      "mask": 2
+    },
+    {
+      "cell": 39,
+      "mask": 2
+    },
+    {
+      "cell": 38,
+      "mask": 2
+    },
+    {
+      "cell": 37,
+      "mask": 3
+    },
+    {
+      "cell": 38,
+      "mask": 3
+    },
+    {
+      "cell": 39,
+      "mask": 3
+    },
+    {
+      "cell": 40,
+      "mask": 3
+    },
+    {
+      "cell": 41,
+      "mask": 3
+    },
+    {
+      "cell": 42,
+      "mask": 3
+    },
+    {
+      "cell": 33,
+      "mask": 3
+    },
+    {
+      "cell": 24,
+      "mask": 3
+    },
+    {
+      "cell": 15,
+      "mask": 3
+    },
+    {
+      "cell": 14,
+      "mask": 3
+    },
+    {
+      "cell": 13,
+      "mask": 3
+    },
+    {
+      "cell": 12,
+      "mask": 3
+    },
+    {
+      "cell": 11,
+      "mask": 3
+    },
+    {
+      "cell": 10,
+      "mask": 3
+    },
+    {
+      "cell": 1,
+      "mask": 3
+    }
+  ],
+  "steps": 26,
+  "keyRelax": 16,
+  "switchRelax": 24
+}

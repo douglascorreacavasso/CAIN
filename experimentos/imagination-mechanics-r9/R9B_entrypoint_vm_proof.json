@@ -1,0 +1,11 @@
+{
+  "seed": 5909433,
+  "steps": 26,
+  "keyRelax": 16,
+  "switchRelax": 24,
+  "blocked": true,
+  "win": true,
+  "reset": true,
+  "dom": "minimal DOM simulation in Node vm, not Chromium",
+  "browser": "blocked: Chromium executable missing and cloud browser localhost refused"
+}

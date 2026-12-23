@@ -1,0 +1,232 @@
+{
+  "brief": {
+    "schema": "cain-mechanics-brief/1",
+    "family": "zigzag",
+    "seed": 2909295,
+    "target": 23
+  },
+  "A": {
+    "schema": "cain-mechanics-level/1",
+    "mode": "compound",
+    "N": 9,
+    "start": 17,
+    "exit": 63,
+    "key": 61,
+    "sw": 57,
+    "gate": 68,
+    "bridge": 65,
+    "walls": [
+      2,
+      5,
+      11,
+      14,
+      20,
+      23,
+      29,
+      32,
+      34,
+      38,
+      41,
+      47,
+      56,
+      59,
+      74,
+      77
+    ],
+    "target": 23,
+    "index": 2
+  },
+  "B": {
+    "schema": "cain-mechanics-level/1",
+    "mode": "key",
+    "N": 9,
+    "start": 1,
+    "exit": 79,
+    "key": 16,
+    "sw": -1,
+    "gate": 29,
+    "bridge": -1,
+    "walls": [
+      25,
+      27,
+      28,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      39,
+      46,
+      54,
+      56,
+      58,
+      59,
+      60,
+      61,
+      62
+    ],
+    "target": 23,
+    "index": 9
+  },
+  "report": {
+    "brief": {
+      "schema": "cain-mechanics-brief/1",
+      "family": "zigzag",
+      "seed": 2909295,
+      "target": 23
+    },
+    "pool": [
+      {
+        "index": 0,
+        "mode": "key",
+        "feasible": true,
+        "reward": 0.8239130434782609,
+        "steps": 16,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 1,
+        "mode": "switch",
+        "feasible": false,
+        "reward": 0.40217391304347827,
+        "steps": 14,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 2,
+        "mode": "compound",
+        "feasible": false,
+        "reward": 0.40217391304347827,
+        "steps": 14,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 3,
+        "mode": "key",
+        "feasible": false,
+        "reward": 0,
+        "steps": null,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 4,
+        "mode": "switch",
+        "feasible": false,
+        "reward": 0.40217391304347827,
+        "steps": 14,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 5,
+        "mode": "compound",
+        "feasible": false,
+        "reward": 0,
+        "steps": null,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 6,
+        "mode": "key",
+        "feasible": false,
+        "reward": 0.40217391304347827,
+        "steps": 14,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 7,
+        "mode": "switch",
+        "feasible": false,
+        "reward": 0.40217391304347827,
+        "steps": 14,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 8,
+        "mode": "compound",
+        "feasible": false,
+        "reward": 0,
+        "steps": null,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 9,
+        "mode": "key",
+        "feasible": true,
+        "reward": 0.9391304347826087,
+        "steps": 24,
+        "ka": 10,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 10,
+        "mode": "switch",
+        "feasible": false,
+        "reward": 0.40217391304347827,
+        "steps": 14,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      },
+      {
+        "index": 11,
+        "mode": "compound",
+        "feasible": false,
+        "reward": 0,
+        "steps": null,
+        "ka": 0,
+        "sa": 0,
+        "interacting": false
+      }
+    ],
+    "baseline": {
+      "index": 2,
+      "mode": "compound",
+      "feasible": false,
+      "reward": 0.40217391304347827,
+      "steps": 14,
+      "ka": 0,
+      "sa": 0,
+      "interacting": false
+    },
+    "learned": {
+      "index": 9,
+      "mode": "key",
+      "feasible": true,
+      "reward": 0.9391304347826087,
+      "steps": 24,
+      "ka": 10,
+      "sa": 0,
+      "interacting": false
+    },
+    "rollback": {
+      "index": 0,
+      "mode": "key",
+      "feasible": true,
+      "reward": 0.8239130434782609,
+      "steps": 16,
+      "ka": 0,
+      "sa": 0,
+      "interacting": false
+    }
+  }
+}

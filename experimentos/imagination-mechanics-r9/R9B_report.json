@@ -1,0 +1,49 @@
+{
+  "train": 48,
+  "calibration": 24,
+  "hold": 32,
+  "parameters": {
+    "learn": 0.5,
+    "inter": 0,
+    "div": 0.15,
+    "quota": 1.5
+  },
+  "A": {
+    "feasible": 20,
+    "meanReward": 0.693240290912236,
+    "compound": 2,
+    "interacting": 0,
+    "unique": 32,
+    "diversity": 0.7652736375403932
+  },
+  "B": {
+    "feasible": 20,
+    "meanReward": 0.5862434111682665,
+    "compound": 11,
+    "interacting": 5,
+    "unique": 32,
+    "diversity": 0.8218115905785518
+  },
+  "C": {
+    "feasible": 18,
+    "meanReward": 0.5839893672084211,
+    "compound": 11,
+    "interacting": 2,
+    "unique": 32,
+    "diversity": 0.8307466833772411
+  },
+  "wins": 13,
+  "losses": 15,
+  "ties": 4,
+  "gates": {
+    "quality": false,
+    "feasible": true,
+    "diversity": true,
+    "novelty": true,
+    "paired": false,
+    "interactions": true,
+    "feedbackSpecific": false
+  },
+  "passed": false,
+  "limitations": "Simulated policies, independent holdout; not human preference, no native PLAYER export, no neural training."
+}
