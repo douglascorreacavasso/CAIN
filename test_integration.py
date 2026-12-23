@@ -33,22 +33,22 @@ class Integration(unittest.TestCase):
         finally:
             c.close()
     def test_assets(self):
-        for path in ('/', '/index.html','/core.js','/brain.js','/app.js','/train.js','/style.css'):
+        for path in ('/', '/index.html','/core.js','/brain.js','/app.js','/train.js','/style.css','/imagination.js','/imagination_niches.js','/imagination_repertoire.js','/imagination_ui.js'):
             status, body = self.request(path)
             self.assertEqual(status, 200, path)
             self.assertTrue(body)
     def test_startup_entry_is_lab_not_storefront(self):
-        for path in ('/', '/index.html', '/lab.html?v=068'):
+        for path in ('/', '/index.html', '/lab.html?v=0612'):
             status, body = self.request(path)
             self.assertEqual(status,200,path)
             self.assertIn(b'id="world"',body)
             self.assertIn(b'id="run"',body)
-            self.assertIn(b'app.js?v=068',body)
+            self.assertIn(b'app.js?v=0612',body)
             self.assertNotIn(b'archive/refs/heads/main.zip',body)
         status,body=self.request('/api/health')
         self.assertEqual(status,200)
         self.assertEqual(json.loads(body),{'service':'CAIN_Lab','version':server.VERSION,'entry':'/lab.html','instance':self.http.instance_id})
-        self.assertTrue((server.server_base(self.http)+server.LAB_PATH).endswith('/lab.html?v=068'))
+        self.assertTrue((server.server_base(self.http)+server.LAB_PATH).endswith('/lab.html?v=0612'))
 
     def test_dynamic_port_and_real_startup(self):
         from desktop import verify_startup

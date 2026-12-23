@@ -19,6 +19,7 @@
     "imagination.js",
     "imagination_ui.js",
     "imagination_niches.js",
+    "imagination_repertoire.js",
     "style.css"
   ],
   "importar": [

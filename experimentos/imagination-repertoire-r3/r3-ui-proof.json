@@ -1,0 +1,15 @@
+{
+  "schema": "cain-lab-r3-ui/1",
+  "scope": "Edge local synthetic fixture; mocked API; no external calls; no real human evaluation",
+  "defaultClosed": true,
+  "ab": true,
+  "abc": true,
+  "abcD0D": true,
+  "training432": true,
+  "reviewReceiptAbstain": true,
+  "trainingLeakRejected": true,
+  "export": true,
+  "liveNotChanged": true,
+  "defaultMoreAfterClose": true,
+  "errors": []
+}

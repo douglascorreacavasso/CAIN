@@ -47,8 +47,8 @@ def build_html():
     transport=asset('native_transport.js')+'\nwindow.CAIN_WORKER_URL=URL.createObjectURL(new Blob(['+worker_json+'],{type:"text/javascript"}));'
     html,count=re.subn(r'<link rel="stylesheet" href="style\.css[^"]*">',lambda _:'<style>'+asset('style.css')+'</style>',html)
     if count!=1:raise RuntimeError('CSS do laboratório não localizado')
-    html,count=re.subn(r'<script src="(core\.js|brain\.js|app\.js|imagination\.js|imagination_ui\.js|imagination_niches\.js)(?:\?[^"]*)?"></script>',lambda m:script(asset(m[1])),html)
-    if count!=6:raise RuntimeError('Scripts do laboratório não localizados')
+    html,count=re.subn(r'<script src="(core\.js|brain\.js|app\.js|imagination\.js|imagination_ui\.js|imagination_niches\.js|imagination_repertoire\.js)(?:\?[^"]*)?"></script>',lambda m:script(asset(m[1])),html)
+    if count!=7:raise RuntimeError('Scripts do laboratório não localizados')
     html=html.replace('<head>','<head>'+script(transport),1)
     if 'id="world"' not in html or 'id="run"' not in html:
         raise RuntimeError('Interface do laboratório incompleta')
