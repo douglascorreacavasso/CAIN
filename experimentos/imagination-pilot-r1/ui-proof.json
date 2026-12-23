@@ -1,0 +1,42 @@
+{
+  "schema": "cain-lab-imagination-ui/1",
+  "browser": "Microsoft Edge headless",
+  "api": "in-memory synthetic fixture only",
+  "checks": {
+    "default_closed": true,
+    "donor_preview": true,
+    "three_tabs": true,
+    "native_ab_24": true,
+    "metrics_rows": 8,
+    "rejections": true,
+    "export_json": true,
+    "live_unchanged": true,
+    "default_more_after_close": true,
+    "js_errors": []
+  },
+  "screens": [
+    {
+      "name": "imaginacao.png",
+      "sha256": "5eb9899fdfb58bcb345fa0a0587219c37d49f7501e503f2ec0c28c3c4a0915ad"
+    },
+    {
+      "name": "experimentacao.png",
+      "sha256": "45ac6fb4a542854c9cadc98b12b809401782cc1c07cc92d77ba5394072f4073b"
+    },
+    {
+      "name": "critica.png",
+      "sha256": "852d97ac1da0bfa2e9711b549e1301d8172c188aafc6bafcb3f265518282590b"
+    }
+  ],
+  "embedded": "build_html passed, 366945 chars",
+  "baseline": [
+    "test_core.js",
+    "test_brain.js",
+    "test_curiosity.js",
+    "test_transfer.js",
+    "test_function.js"
+  ],
+  "baselinePassed": 5,
+  "installation": false,
+  "liveState": false
+}
