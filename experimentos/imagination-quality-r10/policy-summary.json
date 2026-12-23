@@ -1,0 +1,84 @@
+{
+  "schema": "cain-r10-policy/1",
+  "sourceHash": "9bc937f9dfcb05a473b80f68bcd2800f6f16ec0e4112001d16fc2faa36d14c07",
+  "preregHash": "dc3de55daf807cc47fae66acb0791610b5e858012993ae7a750f76b4198d4fd9",
+  "options": [
+    {
+      "weight": 2,
+      "summary": {
+        "quality": 0.9016178941672366,
+        "feasible": 24,
+        "compound": 16,
+        "causal": 8,
+        "robustness": 0.875,
+        "diversity": 0.8226483456261524,
+        "abstain": 0,
+        "unique": 24
+      }
+    },
+    {
+      "weight": 0.25,
+      "summary": {
+        "quality": 0.9088657011847805,
+        "feasible": 24,
+        "compound": 14,
+        "causal": 8,
+        "robustness": 0.8541666666666666,
+        "diversity": 0.8233101435849214,
+        "abstain": 0,
+        "unique": 24
+      }
+    },
+    {
+      "weight": 0.5,
+      "summary": {
+        "quality": 0.9088657011847805,
+        "feasible": 24,
+        "compound": 14,
+        "causal": 8,
+        "robustness": 0.8541666666666666,
+        "diversity": 0.8233101435849214,
+        "abstain": 0,
+        "unique": 24
+      }
+    },
+    {
+      "weight": 1,
+      "summary": {
+        "quality": 0.9037012275005699,
+        "feasible": 24,
+        "compound": 14,
+        "causal": 8,
+        "robustness": 0.84375,
+        "diversity": 0.8145801558313799,
+        "abstain": 0,
+        "unique": 24
+      }
+    }
+  ],
+  "weight": 2,
+  "weights": [
+    0.16984245671692189,
+    0.09447622494608758,
+    -0.004224263753331133,
+    0.0795904955241653,
+    0.01629922598819956,
+    0.05210536073383742,
+    0.16984245671692189,
+    0.04619989676982813,
+    -0.006676159638572131,
+    -0.01638467040233119,
+    0.0295120445917475,
+    0.06986279546871493,
+    0.03194943321613193,
+    0.012449985257066849,
+    0,
+    0,
+    0.13271124278177307,
+    -0.09325195600789651,
+    0.08492122835846094,
+    0.08492122835846094
+  ],
+  "training_events": 576,
+  "full_checkpoint_sha256": "4a5cff05d6464e3a87c46b7f7d659a35b7005fa8c2eb00f406029d07042d44ec"
+}

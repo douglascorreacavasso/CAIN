@@ -1,0 +1,93 @@
+{
+  "schema": "cain-experience-transfer/1",
+  "source_repo": "douglascorreacavasso/CAIN_Lab",
+  "source_parent": "591f4f716f03f50bebc143907b75267611a75769",
+  "status": "EXPERIMENTAL_REJECTED",
+  "cases": [
+    {
+      "case_id": "CAIN-R9",
+      "version": "R9",
+      "path": "../imagination-mechanics-r9/report.json",
+      "sha256": "7947d9a47a98dff180e267454cf52a2c80c0feb736cf0301e5783ae1f673f076",
+      "status": "rejected",
+      "lesson": "utility loss and diversity loss, no replay"
+    },
+    {
+      "case_id": "CAIN-R9B",
+      "version": "R9B",
+      "path": "../imagination-mechanics-r9/R9B_report.json",
+      "sha256": "b6a0985578947d0bb6159cb0b4eb7057a657eb588aefa45686349761dc8e616e",
+      "status": "rejected",
+      "lesson": "novelty increased at expense of utility; feedback effect below gate; no replay"
+    },
+    {
+      "case_id": "CAIN-R10",
+      "version": "R10",
+      "path": "hold-report.json",
+      "sha256": "cc19b6e5b1e017513a69fb99f50ca10e4a083eb72b214d25086abd32ab836fb4",
+      "status": "rejected",
+      "lesson": "hard quality floor preserves utility; dual causal benefit verified; learned residual did not beat no-feedback gate; no promotion, no replay",
+      "metrics": {
+        "A": {
+          "quality": 0.8119203637645251,
+          "feasible": 27,
+          "compound": 9,
+          "causal": 3,
+          "robustness": 0.78125,
+          "diversity": 0.7870661979428305,
+          "abstain": 0,
+          "unique": 32
+        },
+        "N": {
+          "quality": 0.731012274115687,
+          "feasible": 24,
+          "compound": 17,
+          "causal": 3,
+          "robustness": 0.7265625,
+          "diversity": 0.8200699776713865,
+          "abstain": 0,
+          "unique": 32
+        },
+        "C": {
+          "quality": 0.9153997831937803,
+          "feasible": 31,
+          "compound": 19,
+          "causal": 17,
+          "robustness": 0.875,
+          "diversity": 0.8204275782999333,
+          "abstain": 1,
+          "unique": 32
+        },
+        "B": {
+          "quality": 0.9104370701255985,
+          "feasible": 31,
+          "compound": 22,
+          "causal": 17,
+          "robustness": 0.84375,
+          "diversity": 0.8062157180976474,
+          "abstain": 1,
+          "unique": 32
+        }
+      },
+      "gates": {
+        "quality": true,
+        "feasible": true,
+        "diversity": true,
+        "causal": true,
+        "robustness": true,
+        "feedback": false,
+        "paired": false,
+        "changed": true
+      },
+      "abstentions": 1,
+      "hold_cases_sha256": "cdc03b573f2ec1f916471653ab25f28648e317c72cc40259046b702899ec870d"
+    }
+  ],
+  "transfer": {
+    "recommendation": "Treat quality feasibility and causal checks as guard candidates, not approved learned weights. Compare no-feedback same policy vs learner on new held structures; measure independent real task outcomes, abstain when no admissible proposal. Do not copy simulation rewards as human feedback. Do not rerun archived evidence unless reproducibility audit explicitly needed.",
+    "recipient": "EMOTION research/creative evaluator",
+    "weights_transfer_allowed": false,
+    "human_feedback": false,
+    "private_data": false
+  }
+}

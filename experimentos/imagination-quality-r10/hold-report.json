@@ -1,0 +1,68 @@
+{
+  "schema": "cain-r10-report/1",
+  "counts": {
+    "train": 48,
+    "dev": 24,
+    "hold": 32,
+    "candidates": 384
+  },
+  "sourceHash": "9bc937f9dfcb05a473b80f68bcd2800f6f16ec0e4112001d16fc2faa36d14c07",
+  "preregHash": "dc3de55daf807cc47fae66acb0791610b5e858012993ae7a750f76b4198d4fd9",
+  "frozenHash": "4a5cff05d6464e3a87c46b7f7d659a35b7005fa8c2eb00f406029d07042d44ec",
+  "metrics": {
+    "A": {
+      "quality": 0.8119203637645251,
+      "feasible": 27,
+      "compound": 9,
+      "causal": 3,
+      "robustness": 0.78125,
+      "diversity": 0.7870661979428305,
+      "abstain": 0,
+      "unique": 32
+    },
+    "N": {
+      "quality": 0.731012274115687,
+      "feasible": 24,
+      "compound": 17,
+      "causal": 3,
+      "robustness": 0.7265625,
+      "diversity": 0.8200699776713865,
+      "abstain": 0,
+      "unique": 32
+    },
+    "C": {
+      "quality": 0.9153997831937803,
+      "feasible": 31,
+      "compound": 19,
+      "causal": 17,
+      "robustness": 0.875,
+      "diversity": 0.8204275782999333,
+      "abstain": 1,
+      "unique": 32
+    },
+    "B": {
+      "quality": 0.9104370701255985,
+      "feasible": 31,
+      "compound": 22,
+      "causal": 17,
+      "robustness": 0.84375,
+      "diversity": 0.8062157180976474,
+      "abstain": 1,
+      "unique": 32
+    }
+  },
+  "wins": 1,
+  "losses": 5,
+  "changed": 11,
+  "gates": {
+    "quality": true,
+    "feasible": true,
+    "diversity": true,
+    "causal": true,
+    "robustness": true,
+    "feedback": false,
+    "paired": false,
+    "changed": true
+  },
+  "passed": false
+}
