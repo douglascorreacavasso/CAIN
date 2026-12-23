@@ -1,0 +1,10 @@
+{
+  "screens": 1,
+  "realEdge": true,
+  "examples": 3,
+  "maps": 6,
+  "utilityLossCaseShown": true,
+  "errors": [],
+  "networkBlocked": true,
+  "scope": "static proof of frozen simulator; no CAIN live state or game"
+}
