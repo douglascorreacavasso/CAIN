@@ -1,0 +1,8 @@
+{
+  "edge": true,
+  "links": 2,
+  "blankRequiredSelects": 7,
+  "submitted": false,
+  "errors": [],
+  "scope": "interface verification only; no simulated human feedback"
+}
