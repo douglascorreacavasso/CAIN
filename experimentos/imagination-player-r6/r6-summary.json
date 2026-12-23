@@ -1,0 +1,48 @@
+{
+  "scope": "Native PLAYER NPC grid route+objective runtime; original synthetic project, no human experience, no production integration",
+  "cases": 40,
+  "proposals": 480,
+  "certified": 38,
+  "nativeCalls": 38,
+  "baselineValid": 24,
+  "learnedValid": 24,
+  "changes": 3,
+  "wins": 3,
+  "losses": 0,
+  "ties": 37,
+  "utilityBaseline": 0.414,
+  "utilityLearned": 0.41928409090909097,
+  "delta": 0.005284090909090902,
+  "pairedCI95": [
+    0,
+    0.01142045454545452
+  ],
+  "coverageBaseline": 0.5555671175858482,
+  "coverageLearned": 0.5540582726326744,
+  "diversityBaseline": 0.38761158888236896,
+  "diversityLearned": 0.43506223558813095,
+  "family": [
+    {
+      "family": "garden",
+      "baselineValid": 10,
+      "learnedValid": 10,
+      "delta": 0.003068181818181809
+    },
+    {
+      "family": "canal",
+      "baselineValid": 14,
+      "learnedValid": 14,
+      "delta": 0.007499999999999995
+    }
+  ],
+  "promotion": false,
+  "gates": {
+    "both40": false,
+    "utility": false,
+    "nonnegativeFamilies": true,
+    "coverage": true,
+    "diversity": true,
+    "changes": false,
+    "duplicateInventory": false
+  }
+}
