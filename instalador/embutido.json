@@ -16,6 +16,8 @@
     "core.js",
     "train.js",
     "native_transport.js",
+    "imagination.js",
+    "imagination_ui.js",
     "style.css"
   ],
   "importar": [
