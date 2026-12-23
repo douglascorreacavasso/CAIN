@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const $=id=>document.getElementById(id),dialog=$('lab-imagine-dialog');if(!dialog)return;
-const M=globalThis.CainImagination;let latest=null,donors=null;
+const M=globalThis.CainImagination,N=globalThis.CainImaginationNiches;let latest=null,donors=null;
 const families=['imagine','test','critique'];
 function tab(name){for(const k of families){$('im-'+k).hidden=k!==name;$('im-tab-'+k).setAttribute('aria-selected',String(k===name));}}
 for(const k of families)$('im-tab-'+k).onclick=()=>tab(k);
@@ -33,17 +33,20 @@ function generate(){
 $('im-generate').onclick=()=>{try{generate();}catch(e){$('im-status').textContent=e.message;}};
 const fmt=x=>Number.isFinite(x)?x.toFixed(3):'—';
 function render(r){
- for(const k of ['A','B']){const arm=r.arms[k],best=arm.best;drawObjects($('im-view-'+k.toLowerCase()),best?.native?.objects);$('im-result-'+k.toLowerCase()).textContent=best?(best.feasible?'Viável':'Não viável')+' • '+(best.pass?'critério atendido':'critério não atendido')+' • utilidade '+fmt(best.utility)+' • novidade '+fmt(best.novelty):'Nenhuma proposta válida';}
- const a=r.arms.A,b=r.arms.B,rows=[['Ensaios',a.attempts,b.attempts],['Válidos',a.valid,b.valid],['Viáveis',a.feasible,b.feasible],['Aprovados',a.passing,b.passing],['Utilidade melhor',fmt(a.best?.utility),fmt(b.best?.utility)],['Novidade melhor',fmt(a.best?.novelty),fmt(b.best?.novelty)],['Diversidade geométrica',fmt(a.diversity),fmt(b.diversity)],['Descritores distintos',a.unique,b.unique]];
+ const keys=r.arms.C?['A','B','C']:['A','B'];$('im-preview-c').hidden=!r.arms.C;$('im-head-c').hidden=!r.arms.C;$('im-niche-archive').hidden=!r.arms.C;
+ for(const k of keys){const arm=r.arms[k],best=arm.best;drawObjects($('im-view-'+k.toLowerCase()),best?.native?.objects);$('im-result-'+k.toLowerCase()).textContent=best?(best.feasible?'Viável':'Não viável')+' • '+(best.pass?'critério atendido':'critério não atendido')+' • utilidade '+fmt(best.utility)+' • novidade '+fmt(best.novelty):'Nenhuma proposta válida';}
+ const a=r.arms.A,b=r.arms.B,c=r.arms.C,rows=[['Ensaios',a.attempts,b.attempts],['Válidos',a.valid,b.valid],['Viáveis',a.feasible,b.feasible],['Aprovados',a.passing,b.passing],['Utilidade melhor',fmt(a.best?.utility),fmt(b.best?.utility)],['Novidade melhor',fmt(a.best?.novelty),fmt(b.best?.novelty)],['Diversidade geométrica',fmt(a.diversity),fmt(b.diversity)],['Descritores distintos',a.unique,b.unique]];
+ if(c){const extra=[c.attempts,c.valid,c.feasible,c.passing,fmt(c.best?.utility),fmt(c.best?.novelty),fmt(c.diversity),c.unique];rows.forEach((row,i)=>row.push(extra[i]));$('im-niche-list').textContent=c.nichesRetained.map(n=>n.name+' (#'+(n.index+1)+')').join(' • ')+' | Pareto: '+c.pareto.length+' propostas';}
  const tbody=$('im-metrics');tbody.replaceChildren();for(const row of rows){const tr=document.createElement('tr');for(const value of row){const td=document.createElement('td');td.textContent=String(value);tr.append(td);}tbody.append(tr);}
- const quality=b.passing>=a.passing&&!!b.best&&!!a.best&&b.best.score>=a.best.score+.02,novel=!!b.best&&!!a.best&&b.best.novelty>=Math.max(.12,a.best.novelty-.03),diverse=b.diversity>=.85*a.diversity;
+ const challenger=c||b,quality=challenger.passing>=a.passing&&!!challenger.best&&!!a.best&&challenger.best.score>=a.best.score+.02&&(!c||!!b.best&&challenger.best.score>=b.best.score-.02&&challenger.best.utility>=b.best.utility-.03),novel=!!challenger.best&&!!a.best&&challenger.best.novelty>=Math.max(.12,a.best.novelty-.03,c&&b.best?b.best.novelty-.03:0),diverse=challenger.diversity>=.85*a.diversity&&(!c||challenger.diversity>=b.diversity+.04);
  $('im-verdict').textContent=quality&&novel&&diverse?'Nesta tarefa o candidato atende os critérios experimentais; não é promoção.':'Revisão necessária: '+[!quality?'utilidade/viabilidade':null,!novel?'novidade':null,!diverse?'diversidade':null].filter(Boolean).join(', ')+'. Nenhuma promoção.';
- $('im-feasible').textContent='B: '+b.feasible+'/'+b.attempts+' propostas viáveis; núcleo e sandbox nativos.';
- $('im-novelty').textContent='B: '+fmt(b.best?.novelty)+' • A: '+fmt(a.best?.novelty)+' • distância de formas, não autoria.';
- $('im-diversity').textContent='B: '+fmt(b.diversity)+' • A: '+fmt(a.diversity)+'.';
- const list=$('im-rejections');list.replaceChildren();for(const k of ['A','B'])for(const row of r.arms[k].trials.filter(x=>!x.pass)){const li=document.createElement('li');li.textContent=k+' #'+(row.index+1)+': '+(row.reason||'critério insuficiente');list.append(li);}
+ $('im-feasible').textContent=(c?'C: ':'B: ')+challenger.feasible+'/'+challenger.attempts+' propostas viáveis; núcleo e sandbox nativos.';
+ $('im-novelty').textContent=(c?'C: ':'B: ')+fmt(challenger.best?.novelty)+' • A: '+fmt(a.best?.novelty)+' • distância de formas, não autoria.';
+ $('im-diversity').textContent=(c?'C: ':'B: ')+fmt(challenger.diversity)+' • A: '+fmt(a.diversity)+'.';
+ const list=$('im-rejections');list.replaceChildren();for(const k of keys)for(const row of r.arms[k].trials.filter(x=>!x.pass)){const li=document.createElement('li');li.textContent=k+' #'+(row.index+1)+': '+(row.reason||'critério insuficiente');list.append(li);}
  $('im-export').disabled=false;
 }
 $('im-run').onclick=()=>{try{generate();latest=M.run(donors.seed,donors.family);render(latest);$('im-status').textContent='24 propostas testadas em sandbox; nenhum ciclo vivo registrado.';tab('test');}catch(e){$('im-status').textContent='Falha: '+e.message;}};
+$('im-run-niches').onclick=()=>{try{generate();latest=N.run(donors.seed,donors.family);render(latest);$('im-status').textContent='36 propostas testadas em sandbox; seis nichos experimentais, nenhum ciclo vivo registrado.';tab('test');}catch(e){$('im-status').textContent='Falha: '+e.message;}};
 $('im-export').onclick=()=>{if(!latest)return;const blob=new Blob([JSON.stringify(latest,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cain-lab-imaginacao-'+latest.seed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
 })();
