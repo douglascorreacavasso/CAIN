@@ -161,7 +161,7 @@ class Handler(SimpleHTTPRequestHandler):
         expected='127.0.0.1:'+str(self.server.server_port)
         return host==expected and (not origin or origin=='http://'+expected)
     def end_headers(self):
-        if self.path.split('?')[0] in ('/','/index.html','/lab.html','/app.js','/core.js','/brain.js','/train.js','/style.css'): self.send_header('Cache-Control','no-store')
+        if self.path.split('?')[0] in ('/','/index.html','/lab.html','/app.js','/core.js','/brain.js','/train.js','/style.css','/imagination.js','/imagination_ui.js'): self.send_header('Cache-Control','no-store')
         super().end_headers()
     def do_GET(self):
         if not self.local(): return self.out({'error':'Origem inválida'},403)
@@ -173,7 +173,7 @@ class Handler(SimpleHTTPRequestHandler):
         elif self.path in ('/api/session','/api/previous'):
             try:self.out({'session':read_session(self.path=='/api/previous')})
             except Exception as e:self.out({'error':str(e)[:180]},500)
-        elif self.path.split('?')[0] in ('/','/index.html','/lab.html','/app.js','/core.js','/brain.js','/train.js','/style.css'):
+        elif self.path.split('?')[0] in ('/','/index.html','/lab.html','/app.js','/core.js','/brain.js','/train.js','/style.css','/imagination.js','/imagination_ui.js'):
             if self.path.split('?')[0] in ('/','/index.html'):self.path='/lab.html'
             super().do_GET()
         else:self.out({'error':'Não encontrado'},404)
