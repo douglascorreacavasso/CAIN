@@ -1,0 +1,40 @@
+{
+  "schema": "cain-lab-imagination-ui/1",
+  "browser": "Microsoft Edge headless",
+  "api": "in-memory synthetic fixture only",
+  "checks": {
+    "default_closed": true,
+    "donor_preview": true,
+    "three_tabs": true,
+    "native_ab_24": true,
+    "native_abc_36": true,
+    "niche_archive_visible": true,
+    "metrics_rows": 8,
+    "rejections": true,
+    "export_json": true,
+    "live_unchanged": true,
+    "default_more_after_close": true,
+    "js_errors": []
+  },
+  "screens": [
+    {
+      "name": "critica.png",
+      "Hash": "9EEDDAF8586AF1A8F3AF83A2AFD4A99F50ACE6B40C5F3E39CB9C89E498C70E1C"
+    },
+    {
+      "name": "experimentacao.png",
+      "Hash": "7D94A94D557468BD4FED995E32F12F509B069A0BD4E941768753340E8B8B0B12"
+    },
+    {
+      "name": "imaginacao.png",
+      "Hash": "EF35ABAC41D2A0867C780C0EC56FEB08130EA491AA17CB6AEC2D2692C7CBAE95"
+    },
+    {
+      "name": "nichos-abc.png",
+      "Hash": "5E407093B9368372FB8DC2D44B29785F039A11C3885701355F9FAF1AC47FDEDB"
+    }
+  ],
+  "embedded": "build_html R2 passed 376016 chars before wording-only adjustment",
+  "installation": false,
+  "liveState": false
+}
