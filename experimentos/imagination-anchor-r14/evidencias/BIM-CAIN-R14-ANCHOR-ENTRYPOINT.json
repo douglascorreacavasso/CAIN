@@ -1,0 +1,239 @@
+{
+  "schema": "cain-r14-anchored-native-entrypoint/1",
+  "source": "1b75a15fd28ba3b90123994e65520c25048e88d5",
+  "prior_receipt_sha256": "eba09563e762e82f6c1a6913d4babb81c793c1606195ea882a183f05a069b0dd",
+  "seeds": [
+    9741211,
+    9741212,
+    9741213
+  ],
+  "checks": {
+    "native_commit_isolation_and_simulation": true,
+    "native_connected": true,
+    "receipt_frozen": true,
+    "rotated_z_same_scene": true,
+    "rotation_same_geometry": true,
+    "rotated_y_same_scene": true,
+    "rotation_y_same_geometry": true,
+    "reorder_and_color_case": true,
+    "detached_left": true,
+    "detached_right": true,
+    "detached_both": true,
+    "continuous_obstacle": true,
+    "remove_source": true,
+    "duplicate_anchor_role": true,
+    "wrong_connector_kind": true,
+    "native_out_of_bounds": true,
+    "refuse_replace": true,
+    "refuse_unknown_contract_override": true,
+    "refuse_nan_obstacle": true,
+    "fresh_independent_repeat": true,
+    "unrelated_state_unchanged": true,
+    "generic_native_regression": true,
+    "native_and_R12_pins_unchanged": true
+  },
+  "passed": 23,
+  "total": 23,
+  "native_strict_calls": 14,
+  "native_anchored_commit_calls": 5,
+  "rows": {
+    "native_connected": {
+      "reason": "connected_native_sandbox",
+      "nativeCommitted": true,
+      "route": {
+        "pass": true,
+        "reason": "connected",
+        "minClear": 0.65,
+        "maxStep": 0.5714285714285716,
+        "anchorKinds": [
+          "sphere",
+          "cube"
+        ],
+        "ordered": true
+      },
+      "cycle": 1
+    },
+    "rotated_z_same_scene": {
+      "reason": "connected_native_sandbox",
+      "nativeCommitted": true,
+      "route": {
+        "pass": true,
+        "reason": "connected",
+        "minClear": 0.65,
+        "maxStep": 0.5714285714285716,
+        "anchorKinds": [
+          "sphere",
+          "cube"
+        ],
+        "ordered": true
+      },
+      "cycle": 1
+    },
+    "rotated_y_same_scene": {
+      "reason": "connected_native_sandbox",
+      "nativeCommitted": true,
+      "route": {
+        "pass": true,
+        "reason": "connected",
+        "minClear": 0.65,
+        "maxStep": 0.5714285714285716,
+        "anchorKinds": [
+          "sphere",
+          "cube"
+        ],
+        "ordered": true
+      },
+      "cycle": 1
+    },
+    "reorder_and_color_case": {
+      "reason": "connected_native_sandbox",
+      "nativeCommitted": true,
+      "route": {
+        "pass": true,
+        "reason": "connected",
+        "minClear": 0.65,
+        "maxStep": 0.5714285714285716,
+        "anchorKinds": [
+          "sphere",
+          "cube"
+        ],
+        "ordered": true
+      },
+      "cycle": 1
+    },
+    "detached_left": {
+      "reason": "anchor_route_rejected",
+      "nativeCommitted": false,
+      "route": {
+        "pass": false,
+        "reason": "route_disconnected_or_blocked",
+        "minClear": 0.65,
+        "maxStep": 1.5121278425599132,
+        "anchorKinds": [
+          "sphere",
+          "cube"
+        ],
+        "ordered": true
+      },
+      "cycle": 0
+    },
+    "detached_right": {
+      "reason": "anchor_route_rejected",
+      "nativeCommitted": false,
+      "route": {
+        "pass": false,
+        "reason": "route_disconnected_or_blocked",
+        "minClear": 0.65,
+        "maxStep": 1.5121278425599132,
+        "anchorKinds": [
+          "sphere",
+          "cube"
+        ],
+        "ordered": true
+      },
+      "cycle": 0
+    },
+    "detached_both": {
+      "reason": "anchor_route_rejected",
+      "nativeCommitted": false,
+      "route": {
+        "pass": false,
+        "reason": "route_disconnected_or_blocked",
+        "minClear": 0.65,
+        "maxStep": 1.5121278425599132,
+        "anchorKinds": [
+          "sphere",
+          "cube"
+        ],
+        "ordered": true
+      },
+      "cycle": 0
+    },
+    "continuous_obstacle": {
+      "reason": "anchor_route_rejected",
+      "nativeCommitted": false,
+      "route": {
+        "pass": false,
+        "reason": "route_disconnected_or_blocked",
+        "minClear": -0.22,
+        "maxStep": 0.5714285714285716,
+        "anchorKinds": [
+          "sphere",
+          "cube"
+        ],
+        "ordered": true
+      },
+      "cycle": 0
+    },
+    "remove_source": {
+      "reason": "typed_groups_invalid",
+      "nativeCommitted": false,
+      "route": null,
+      "cycle": 0
+    },
+    "duplicate_anchor_role": {
+      "reason": "typed_groups_invalid",
+      "nativeCommitted": false,
+      "route": null,
+      "cycle": 0
+    },
+    "wrong_connector_kind": {
+      "reason": "typed_groups_invalid",
+      "nativeCommitted": false,
+      "route": null,
+      "cycle": 0
+    },
+    "native_out_of_bounds": {
+      "reason": "native_validation",
+      "nativeCommitted": false,
+      "route": null,
+      "cycle": 0
+    },
+    "refuse_replace": {
+      "reason": "proposal_action",
+      "nativeCommitted": false,
+      "route": null,
+      "cycle": 0
+    },
+    "refuse_unknown_contract_override": {
+      "reason": "contract_invalid",
+      "nativeCommitted": false,
+      "route": null,
+      "cycle": 0
+    },
+    "refuse_nan_obstacle": {
+      "reason": "contract_invalid",
+      "nativeCommitted": false,
+      "route": null,
+      "cycle": 0
+    },
+    "fresh_independent_repeat": {
+      "reason": "connected_native_sandbox",
+      "nativeCommitted": true,
+      "route": {
+        "pass": true,
+        "reason": "connected",
+        "minClear": 0.65,
+        "maxStep": 0.5714285714285716,
+        "anchorKinds": [
+          "sphere",
+          "cube"
+        ],
+        "ordered": true
+      },
+      "cycle": 1
+    }
+  },
+  "source_sha256": {
+    "core.js": "61fe781cb85de887d1e4b7871e3121a4a9b0ed38976b2dc80e619e20fbd08c9e",
+    "brain.js": "de0003d314a562908e904c3aed91792789a5f8e20d472610525995a4b9de55f2",
+    "imagination.js": "ace8445c2fd392c22527b63a8a5a4e5054cfde95a9787eca08bcbeffb86a9a6b",
+    "imagination_repertoire.js": "3028ad9058c8a1b31e90a48de98270f950f66f0fe1d877e2aa7b5b3cd9bca8ef",
+    "imagination_review_ledger.js": "073a07b63cd9ca62f00e6f667ef47aec4110a65da668775b519b821526edb996",
+    "anchor_composition_r14.cjs": "69bfe0483e3a9fdbeb32b279ab31789b096e8a0d68ffb91f050a90ead7cd205d",
+    "anchor_route_guard.cjs": "835dcee3bf7a48339a8fc264fadeb23b90d4c27e215f2320ecc1d84c69fa04d2",
+    "test_anchor_integration.cjs": "a6acad483766975c8f4a5fbdc6091aab0fb7c20250eb515035d2387d447c78cc",
+    "R14-ENTRYPOINT.md": "e53141da05570109045a8c5b6e6be04cfae328f5578b0e4b00a4357afdc90095"
+  },
+  "scope": "Explicit restricted geometry sandbox integration. Native isolated commits update only temporary internal state, no persistent learning, no user/live state, no R13 holdout, media, donor generation, training experiment, feedback, old metrics replay, external calls or promotion. Not universal pose/creativity validation or game physics."
+}
