@@ -1,0 +1,402 @@
+{
+  "dev": {
+    "schema": "cain-r13-geometric-composition/1",
+    "base": "fe89918b3fe2888892fa031c972965a07e6d0970",
+    "partition": "dev",
+    "n": 6,
+    "pins": {
+      "r13.cjs": "faacd12ce017224b0be69a7b0303a29e6236bc27e234529137a7cad776b48a7c",
+      "R13_PREREG.md": "c0a802221fa4ae4921f73099e22df31adc09084d8406382a3ab6dfeeddce9cc6",
+      "core.js": "61fe781cb85de887d1e4b7871e3121a4a9b0ed38976b2dc80e619e20fbd08c9e",
+      "brain.js": "de0003d314a562908e904c3aed91792789a5f8e20d472610525995a4b9de55f2",
+      "imagination.js": "ace8445c2fd392c22527b63a8a5a4e5054cfde95a9787eca08bcbeffb86a9a6b",
+      "imagination_repertoire.js": "3028ad9058c8a1b31e90a48de98270f950f66f0fe1d877e2aa7b5b3cd9bca8ef",
+      "imagination_niches.js": "f79675bed8e1c7ce28460338a82a89d570fc5a871aaecba4b423fca730d33fc7"
+    },
+    "controls": {
+      "similarity_transformed_recolored_reordered": true,
+      "composition_not_full_copy": true,
+      "broken_bridge_rejected": true,
+      "clone_rejected": true,
+      "native_commit": true,
+      "continuous_segment_distance": true
+    },
+    "metric": {
+      "A": {
+        "n": 6,
+        "valid": 6,
+        "success": 0,
+        "copies": 0,
+        "copyAmongPass": 0,
+        "abstained": 0,
+        "nativeDiversity": 0.4941917670037099,
+        "trajectoryDiversity": null,
+        "gates": {
+          "count": 0,
+          "motifs": 0,
+          "separation": 6,
+          "box": 6,
+          "noncopy": 6,
+          "route": 0,
+          "ablation": 0
+        }
+      },
+      "C": {
+        "n": 6,
+        "valid": 6,
+        "success": 6,
+        "copies": 0,
+        "copyAmongPass": 0,
+        "abstained": 0,
+        "nativeDiversity": 0.02346681096681097,
+        "trajectoryDiversity": 0.9622781885813104,
+        "gates": {
+          "count": 6,
+          "motifs": 6,
+          "separation": 6,
+          "box": 6,
+          "noncopy": 6,
+          "route": 6,
+          "ablation": 6
+        }
+      },
+      "B": {
+        "n": 6,
+        "valid": 6,
+        "success": 6,
+        "copies": 0,
+        "copyAmongPass": 0,
+        "abstained": 0,
+        "nativeDiversity": 0.015656565656565657,
+        "trajectoryDiversity": 1.0076889811342145,
+        "gates": {
+          "count": 6,
+          "motifs": 6,
+          "separation": 6,
+          "box": 6,
+          "noncopy": 6,
+          "route": 6,
+          "ablation": 6
+        }
+      }
+    },
+    "families": {
+      "central": {
+        "A": {
+          "n": 6,
+          "valid": 6,
+          "success": 0,
+          "copies": 0,
+          "copyAmongPass": 0,
+          "abstained": 0,
+          "nativeDiversity": 0.4941917670037099,
+          "trajectoryDiversity": null,
+          "gates": {
+            "count": 0,
+            "motifs": 0,
+            "separation": 6,
+            "box": 6,
+            "noncopy": 6,
+            "route": 0,
+            "ablation": 0
+          }
+        },
+        "C": {
+          "n": 6,
+          "valid": 6,
+          "success": 6,
+          "copies": 0,
+          "copyAmongPass": 0,
+          "abstained": 0,
+          "nativeDiversity": 0.02346681096681097,
+          "trajectoryDiversity": 0.9622781885813104,
+          "gates": {
+            "count": 6,
+            "motifs": 6,
+            "separation": 6,
+            "box": 6,
+            "noncopy": 6,
+            "route": 6,
+            "ablation": 6
+          }
+        },
+        "B": {
+          "n": 6,
+          "valid": 6,
+          "success": 6,
+          "copies": 0,
+          "copyAmongPass": 0,
+          "abstained": 0,
+          "nativeDiversity": 0.015656565656565657,
+          "trajectoryDiversity": 1.0076889811342145,
+          "gates": {
+            "count": 6,
+            "motifs": 6,
+            "separation": 6,
+            "box": 6,
+            "noncopy": 6,
+            "route": 6,
+            "ablation": 6
+          }
+        }
+      }
+    },
+    "wins": 0,
+    "losses": 0,
+    "gates": null,
+    "passed": null,
+    "limits": "synthetic authored geometry only; no sound/image, user media, human preference, training or promotion; ablation is structural contract, not causal game play",
+    "elapsed_seconds": 0.177,
+    "evidence_sha256": "7b939df58e32df57fff698e24fc267ddba3efd9f3967b89d039838b9f209ac38",
+    "all_selected_unique_seeds": true
+  },
+  "hold": {
+    "schema": "cain-r13-geometric-composition/1",
+    "base": "fe89918b3fe2888892fa031c972965a07e6d0970",
+    "partition": "hold",
+    "n": 60,
+    "pins": {
+      "r13.cjs": "faacd12ce017224b0be69a7b0303a29e6236bc27e234529137a7cad776b48a7c",
+      "R13_PREREG.md": "c0a802221fa4ae4921f73099e22df31adc09084d8406382a3ab6dfeeddce9cc6",
+      "core.js": "61fe781cb85de887d1e4b7871e3121a4a9b0ed38976b2dc80e619e20fbd08c9e",
+      "brain.js": "de0003d314a562908e904c3aed91792789a5f8e20d472610525995a4b9de55f2",
+      "imagination.js": "ace8445c2fd392c22527b63a8a5a4e5054cfde95a9787eca08bcbeffb86a9a6b",
+      "imagination_repertoire.js": "3028ad9058c8a1b31e90a48de98270f950f66f0fe1d877e2aa7b5b3cd9bca8ef",
+      "imagination_niches.js": "f79675bed8e1c7ce28460338a82a89d570fc5a871aaecba4b423fca730d33fc7"
+    },
+    "controls": {
+      "similarity_transformed_recolored_reordered": true,
+      "composition_not_full_copy": true,
+      "broken_bridge_rejected": true,
+      "clone_rejected": true,
+      "native_commit": true,
+      "continuous_segment_distance": true
+    },
+    "metric": {
+      "A": {
+        "n": 60,
+        "valid": 60,
+        "success": 0,
+        "copies": 0,
+        "copyAmongPass": 0,
+        "abstained": 0,
+        "nativeDiversity": 0.4935340370001689,
+        "trajectoryDiversity": null,
+        "gates": {
+          "count": 0,
+          "motifs": 0,
+          "separation": 60,
+          "box": 60,
+          "noncopy": 60,
+          "route": 0,
+          "ablation": 0
+        }
+      },
+      "C": {
+        "n": 60,
+        "valid": 60,
+        "success": 59,
+        "copies": 0,
+        "copyAmongPass": 0,
+        "abstained": 0,
+        "nativeDiversity": 0.022810245310245312,
+        "trajectoryDiversity": 0.9622781885813099,
+        "gates": {
+          "count": 60,
+          "motifs": 60,
+          "separation": 60,
+          "box": 60,
+          "noncopy": 60,
+          "route": 59,
+          "ablation": 60
+        }
+      },
+      "B": {
+        "n": 60,
+        "valid": 60,
+        "success": 60,
+        "copies": 0,
+        "copyAmongPass": 0,
+        "abstained": 0,
+        "nativeDiversity": 0.022088744588744585,
+        "trajectoryDiversity": 1.2692528004895316,
+        "gates": {
+          "count": 60,
+          "motifs": 60,
+          "separation": 60,
+          "box": 60,
+          "noncopy": 60,
+          "route": 60,
+          "ablation": 60
+        }
+      }
+    },
+    "families": {
+      "deslocada": {
+        "A": {
+          "n": 30,
+          "valid": 30,
+          "success": 0,
+          "copies": 0,
+          "copyAmongPass": 0,
+          "abstained": 0,
+          "nativeDiversity": 0.49311961596698667,
+          "trajectoryDiversity": null,
+          "gates": {
+            "count": 0,
+            "motifs": 0,
+            "separation": 30,
+            "box": 30,
+            "noncopy": 30,
+            "route": 0,
+            "ablation": 0
+          }
+        },
+        "C": {
+          "n": 30,
+          "valid": 30,
+          "success": 30,
+          "copies": 0,
+          "copyAmongPass": 0,
+          "abstained": 0,
+          "nativeDiversity": 0.02280303030303031,
+          "trajectoryDiversity": 0.9622781885813109,
+          "gates": {
+            "count": 30,
+            "motifs": 30,
+            "separation": 30,
+            "box": 30,
+            "noncopy": 30,
+            "route": 30,
+            "ablation": 30
+          }
+        },
+        "B": {
+          "n": 30,
+          "valid": 30,
+          "success": 30,
+          "copies": 0,
+          "copyAmongPass": 0,
+          "abstained": 0,
+          "nativeDiversity": 0.022413419913419906,
+          "trajectoryDiversity": 1.1204299248199443,
+          "gates": {
+            "count": 30,
+            "motifs": 30,
+            "separation": 30,
+            "box": 30,
+            "noncopy": 30,
+            "route": 30,
+            "ablation": 30
+          }
+        }
+      },
+      "alternada": {
+        "A": {
+          "n": 30,
+          "valid": 30,
+          "success": 0,
+          "copies": 0,
+          "copyAmongPass": 0,
+          "abstained": 0,
+          "nativeDiversity": 0.49394845803335097,
+          "trajectoryDiversity": null,
+          "gates": {
+            "count": 0,
+            "motifs": 0,
+            "separation": 30,
+            "box": 30,
+            "noncopy": 30,
+            "route": 0,
+            "ablation": 0
+          }
+        },
+        "C": {
+          "n": 30,
+          "valid": 30,
+          "success": 29,
+          "copies": 0,
+          "copyAmongPass": 0,
+          "abstained": 0,
+          "nativeDiversity": 0.02281746031746033,
+          "trajectoryDiversity": 0.9622781885813109,
+          "gates": {
+            "count": 30,
+            "motifs": 30,
+            "separation": 30,
+            "box": 30,
+            "noncopy": 30,
+            "route": 29,
+            "ablation": 30
+          }
+        },
+        "B": {
+          "n": 30,
+          "valid": 30,
+          "success": 30,
+          "copies": 0,
+          "copyAmongPass": 0,
+          "abstained": 0,
+          "nativeDiversity": 0.021764069264069257,
+          "trajectoryDiversity": 1.4180756761591198,
+          "gates": {
+            "count": 30,
+            "motifs": 30,
+            "separation": 30,
+            "box": 30,
+            "noncopy": 30,
+            "route": 30,
+            "ablation": 30
+          }
+        }
+      }
+    },
+    "wins": 1,
+    "losses": 0,
+    "gates": {
+      "gain": false,
+      "paired": true,
+      "validity": true,
+      "copyAmongPass": true,
+      "family": true,
+      "diversity": true
+    },
+    "passed": false,
+    "limits": "synthetic authored geometry only; no sound/image, user media, human preference, training or promotion; ablation is structural contract, not causal game play",
+    "elapsed_seconds": 1.241,
+    "evidence_sha256": "f558d43f2378e3a9d27b574338b9e8197b5f173c486246159a9a77e575f26e01",
+    "all_selected_unique_seeds": true,
+    "counterexample": {
+      "C": {
+        "index": 11,
+        "pass": false,
+        "minclear": -0.018839325063057327,
+        "maxstep": 0.7730575366081169,
+        "gates": {
+          "count": true,
+          "motifs": true,
+          "separation": true,
+          "box": true,
+          "noncopy": true,
+          "route": false,
+          "ablation": true
+        }
+      },
+      "B": {
+        "index": 8,
+        "pass": true,
+        "minclear": 0.1216158548199989,
+        "maxstep": 0.8558911331627936,
+        "gates": {
+          "count": true,
+          "motifs": true,
+          "separation": true,
+          "box": true,
+          "noncopy": true,
+          "route": true,
+          "ablation": true
+        }
+      }
+    }
+  }
+}
