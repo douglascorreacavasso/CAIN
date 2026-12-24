@@ -1,3 +1,18 @@
+# CAIN — projeto original
+
+**Identidade documental atualizada em 24/12/2026.** Este é o projeto precursor, anteriormente chamado CAIN Lab (`CAIN_Lab` no GitHub). Seu ciclo de desenvolvimento foi encerrado por decisão do mantenedor; o repositório, suas versões e seus experimentos continuam disponíveis para preservação e consulta.
+
+| Projeto | Situação | Repositório canônico |
+| --- | --- | --- |
+| **CAIN** | Projeto original, histórico preservado | [douglascorreacavasso/CAIN](https://github.com/douglascorreacavasso/CAIN) |
+| **CAIN Studio** | Projeto distinto, desenvolvimento ativo; anteriormente identificado como CAIN Autotelic | [douglascorreacavasso/CAIN-Studio](https://github.com/douglascorreacavasso/CAIN-Studio) |
+
+A mudança de nome do repositório mantém o histórico do CAIN. Novas rodadas de desenvolvimento e homologação do Studio devem apontar para o repositório CAIN-Studio, não para este projeto. As notas de versão abaixo são históricas, não novos resultados de homologação.
+
+**Compatibilidade local.** O nome antigo permanece nos identificadores técnicos da distribuição histórica, como `CAIN-Lab.exe`, `DouglasCorreaCavasso.CAINLab` e `%LOCALAPPDATA%/CAIN_Lab`. A renomeação documental não altera executáveis, App ID, dados, sessões, pesos ou código instalado. Não renomeie essas pastas nem migre dados para o Studio apenas por causa da mudança de nome. Consulte também [o guia de instalador histórico](ferramentas_instalador/LEIA-ME.md).
+
+## Notas de versão históricas
+
 # V0.6.12 — biblioteca de ferramentas e evidência de transferência
 
 Modo opcional desligado por padrão. Ferramentas são estratégias declarativas de conexão e função, candidatas a reutilização após evidência funcional V0.6.11. Em cada criação procedural 3D, a biblioteca pode escolher uma candidata do mesmo contexto (material e faixa de quantidade) e retestá-la em cópia isolada, com sementes diferentes. Se houver reteste registrado, não acumula simultaneamente o mesmo lote como descoberta funcional. A assinatura da geometria amostrada, baseada nos tipos, tamanhos e distâncias quantizadas, vincula a prova à geometria efetivamente ensaiada. Evita contar novamente assinaturas ainda na janela; não é uma identificação geométrica perfeita nem garante ausência de repetição fora da janela ou em dados anteriores à versão. Retém até 12 resultados por ferramenta/contexto. Qualificação exige evidência de descoberta vigente, ao menos quatro assinaturas distintas, 75% de lotes favoráveis e ganho médio acima de 0,025. Novas falhas podem retirar a qualificação. Resultados e ferramentas aparecem no grafo, auditoria e contadores; memória é persistida e herdada por cópia. Não instala mecanismos automaticamente no universo, não cria código executável, e não demonstra validade em dispositivos reais. Os controles anteriores e o formato de sessão v2 permanecem. Teste: node test_transfer.js. Controle de transferência em quatro objetos: 18 geometrias, 12 favoráveis, seis insuficientes, seis favoráveis nas últimas 12; corretamente não qualificado. Controle positivo em dois objetos: seis geometrias e seis lotes favoráveis, qualificado. Mais seis lotes iniciais de descoberta, três por controle. Regra de desqualificação também testada com fixture declarada, sem registrar evidência fictícia em sessão real. Interface Windows, Ollama e desempenho interativo ainda não validados.
