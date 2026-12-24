@@ -4,6 +4,9 @@
 const $=id=>document.getElementById(id),dialog=$('lab-imagine-dialog');if(!dialog)return;
 const M=globalThis.CainImagination,N=globalThis.CainImaginationNiches,R=globalThis.CainImaginationRepertoire;let latest=null,donors=null;
 const families=['imagine','test','critique'];
+const reviewApi=globalThis.CainReviewLedger,ledger=reviewApi?.createLedger();let reviewBusy=false;
+function ledgerStatus(note=''){if(!ledger)return;$('im-review-ledger-status').textContent=note+' '+ledger.summary().distinctPairs+' pares únicos; arquivo importado: '+ledger.summary().counts.imported+'. Nenhum treino/promoção.';}
+
 function tab(name){for(const k of families){$('im-'+k).hidden=k!==name;$('im-tab-'+k).setAttribute('aria-selected',String(k===name));}}
 for(const k of families)$('im-tab-'+k).onclick=()=>tab(k);
 $('im-open').onclick=()=>{dialog.showModal();tab('imagine');};
@@ -50,6 +53,15 @@ function render(r){
 $('im-run').onclick=()=>{try{generate();latest=M.run(donors.seed,donors.family);render(latest);$('im-status').textContent='24 propostas testadas em sandbox; nenhum ciclo vivo registrado.';tab('test');}catch(e){$('im-status').textContent='Falha: '+e.message;}};
 $('im-run-niches').onclick=()=>{try{generate();latest=N.run(donors.seed,donors.family);render(latest);$('im-status').textContent='36 propostas testadas em sandbox; seis nichos experimentais, nenhum ciclo vivo registrado.';tab('test');}catch(e){$('im-status').textContent='Falha: '+e.message;}};
 $('im-run-repertoire').onclick=()=>{try{generate();const model=R.train();latest=R.run(donors.seed,donors.family,model);latest.training={worlds:model.trainSeeds.length,proposals:model.trainSeeds.length*R.BUDGET,policy:model,source:'automatic-synthetic-objective'};latest.interactiveReview=[];render(latest);$('im-status').textContent='Treino sintético 432 + 60 propostas comparadas em sandbox; nenhum ciclo vivo registrado. R3 ainda experimental.';tab('test');}catch(e){$('im-status').textContent='Falha: '+e.message;}};
-for(const [id,label] of [['pos','accept'],['neg','reject'],['abstain','abstain']])$('im-r3-feedback-'+id).onclick=()=>{if(!latest?.arms.D)return;if(!latest.arms.D.best&&label!=='abstain')return;latest.interactiveReview.push({source:'explicit-interface-review',action:label,seed:latest.seed,family:latest.family,candidateIndex:latest.arms.D.best?.index??null});$('im-r3-review').textContent='Recibo: '+latest.interactiveReview.length+' avaliação(ões) interativa(s); nenhum peso alterado.';};
+for(const [id,choice] of [['pos','D'],['neg','D0'],['abstain','abstain']])$('im-r3-feedback-'+id).onclick=async()=>{
+ if(!ledger||reviewBusy||!latest?.arms.D)return;const current=latest;reviewBusy=true;
+ try{const pair=await reviewApi.preparePair(current);if(current!==latest)throw Error('Resultado mudou; faça nova revisão.');
+ const prior=ledger.get(pair);let correct=false;if(prior&&prior.choice!==choice){correct=confirm('Corrigir a avaliação anterior deste mesmo par? Nenhuma nova contagem será criada.');if(!correct)return}
+ const r=ledger.record(pair,choice,{correct,expected:prior?.choice??null});
+ $('im-r3-review').textContent='Preferência: '+r.choice+' • '+r.state+' • nenhuma alteração de pesos.';ledgerStatus();
+ }catch(e){$('im-r3-review').textContent='Abstenção: '+e.message;}finally{reviewBusy=false}
+};
+$('im-review-ledger-export').onclick=async()=>{if(!ledger||reviewBusy)return;reviewBusy=true;try{const text=await ledger.exportText(),url=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='cain-revisao-comparativa.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);ledgerStatus('Registro exportado.')}catch(e){ledgerStatus(e.message)}finally{reviewBusy=false}};
+$('im-review-ledger-import').onchange=async()=>{if(!ledger||reviewBusy)return;reviewBusy=true;const input=$('im-review-ledger-import');try{const file=input.files[0];if(!file||file.size>1200000)throw Error('Selecione recibo JSON local de até 1,2 MB.');const r=await ledger.importText(await file.text());ledgerStatus(r.added+' pares arquivados sem autenticar origem.')}catch(e){ledgerStatus('Importação recusada: '+e.message)}finally{input.value='';reviewBusy=false}};
 $('im-export').onclick=()=>{if(!latest)return;const blob=new Blob([JSON.stringify(latest,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='cain-lab-imaginacao-'+latest.seed+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);};
 })();

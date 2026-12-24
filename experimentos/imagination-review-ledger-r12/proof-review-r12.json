@@ -1,0 +1,74 @@
+{
+  "schema": "cain.review.ledger.qa/1",
+  "checks": {
+    "native_sandbox_9200001_0": true,
+    "native_sandbox_9200001_1": true,
+    "native_pair_fingerprint": true,
+    "pair_deep_frozen": true,
+    "first_preference": true,
+    "order_deduplicated": true,
+    "contradiction_rejected": true,
+    "stale_correction_rejected": true,
+    "explicit_correction_no_duplicate": true,
+    "native_sandbox_9200002_0": true,
+    "native_sandbox_9200002_1": true,
+    "separate_seed_different_context": true,
+    "abstention_separate": true,
+    "policy_digest_changes_pair": true,
+    "identical_candidates_abstain": true,
+    "no_native_sandbox_abstain": true,
+    "nonfeasible_abstain": true,
+    "train_seed_reuse_refused": true,
+    "incorrect_fixed_control_refused": true,
+    "policy_count_incoherent_refused": true,
+    "unprepared_pair_refused": true,
+    "archive_restored": true,
+    "reimport_idempotent": true,
+    "import_cannot_retrain_or_overwrite": true,
+    "conflict_import_atomic": true,
+    "tamper_hash_refused": true,
+    "rehashed_geometry_tamper_refused": true,
+    "duplicated_json_key_refused": true,
+    "oversized_import_refused": true,
+    "concurrent_import_revision_refused": true,
+    "policy_report_live_intact": true,
+    "never_promote_or_train": true
+  },
+  "elapsed_seconds": 0.11927685300000002,
+  "summary": {
+    "distinctPairs": 2,
+    "counts": {
+      "D0": 1,
+      "D": 1,
+      "abstain": 0,
+      "imported": 0
+    },
+    "revisions": 2,
+    "trainingAllowed": false,
+    "promotionAllowed": false,
+    "reason": "Preferência subjetiva, sem efeito no treino/ranking; R11 reprovado."
+  },
+  "archived": {
+    "distinctPairs": 2,
+    "counts": {
+      "D0": 0,
+      "D": 1,
+      "abstain": 1,
+      "imported": 2
+    },
+    "revisions": 1,
+    "trainingAllowed": false,
+    "promotionAllowed": false,
+    "reason": "Preferência subjetiva, sem efeito no treino/ranking; R11 reprovado."
+  },
+  "source_sha256": {
+    "imagination_review_ledger.js": "073a07b63cd9ca62f00e6f667ef47aec4110a65da668775b519b821526edb996",
+    "imagination_ui.js": "67c855fa2acdced25435ebc6be01f6214cf1038151a9f4d9e3ceae9fe4b8472b",
+    "lab.html": "5bd477893c88ffe8b7def2cc6c4b3425f5aeeaf1e13b4b283faa0bbccc011af5",
+    "core.js": "61fe781cb85de887d1e4b7871e3121a4a9b0ed38976b2dc80e619e20fbd08c9e",
+    "brain.js": "de0003d314a562908e904c3aed91792789a5f8e20d472610525995a4b9de55f2",
+    "imagination.js": "ace8445c2fd392c22527b63a8a5a4e5054cfde95a9787eca08bcbeffb86a9a6b",
+    "imagination_repertoire.js": "3028ad9058c8a1b31e90a48de98270f950f66f0fe1d877e2aa7b5b3cd9bca8ef"
+  },
+  "limits": "Native objects strictProposal+Brain.commit isolated, 12 invented training-seed IDs and 144 synthetic R.feedback events for policy contract only; no donor/audio generation, ranking, creative benchmark, GUI, real training or promotion."
+}
