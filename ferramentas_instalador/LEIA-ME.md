@@ -1,3 +1,11 @@
+# Identidade do programa histórico — CAIN
+
+Atualização documental de 24/12/2026: este guia pertence ao [CAIN original](https://github.com/douglascorreacavasso/CAIN), anteriormente CAIN Lab/`CAIN_Lab`. O desenvolvimento ativo é separado, no [CAIN Studio](https://github.com/douglascorreacavasso/CAIN-Studio), antigo CAIN Autotelic.
+
+O nome do repositório não muda automaticamente a identidade existente do instalador. Mantenha os valores históricos em `instalador.json` (inclusive `app_id = DouglasCorreaCavasso.CAINLab`, executável `CAIN-Lab.exe` e destinos de dados); não gere nem instale outra versão apenas pela renomeação documental. O guia a seguir permanece como referência para o projeto original.
+
+---
+
 # Gerar instalador a partir da pasta
 
 Clique em **GERAR_INSTALADOR.bat** (na raiz do projeto). Ele:
