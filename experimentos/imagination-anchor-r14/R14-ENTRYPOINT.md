@@ -1,0 +1,9 @@
+# R14 — integração nativa opt-in de ancoragem (candidata)
+Parent R13 exato 1b75a15fd28ba3b90123994e65520c25048e88d5. R12/R13, core.js, brain.js e imagination.js permanecem intactos, inclusive pins do ledger R12. R13 continua reprovado pelo gate de ganho. Evidência independente anterior hash eba09563e762e82f6c1a6913d4babb81c793c1606195ea882a183f05a069b0dd (11/11 estrutural).
+
+Entrypoint CommonJS **commitAnchoredProposal(proposal, contract)**. Não aceita estado externo nem modifica UI, seleção, pontuação, R13, gravação, aprendizado persistente. Exige contrato fechado cain.anchored-composition/1, seed explícita, dois grupos de quatro papéis tipados e seis conectores, mapa de até 32 esferas; aplica strictProposal real e gate de polos/eixo local antes de criar sandbox. Brain.commit real somente após aprovação; checagem pós-commit do preview e estado simulado, devolve recibo imutável, não grava o estado. Brain.commit atualiza internamente pesos/grafo do sandbox descartado; isso não é treino persistente nem benchmark de aprendizagem.
+
+Mantém os limites fixos R13 (passo 1,10, clearance 0,10), grupos cromáticos R13. Campo contract não comprova proveniência por si; o gate verifica conectividade e tipos, não substitui demais regras R13 de motivo/não cópia, não modela física e não promete criatividade. UI/browser, escala normalizada, produção e novas políticas de ranking fora de escopo.
+
+Teste novo e independente, fixture geométrica autoral com sementes 9741211/2/3, pré-fixada: preservação conectividade, rotações rígidas, maiúsculas/ordem, polos desligados, obstáculo em segmento, remoção/duplicação/tipo, schema/bounds, isolamento/abstenção, generic native regression. Sem mídia, áudio/donors, reserva ou resultados históricos. Execute node experimentos/imagination-anchor-r14/test_anchor_integration.cjs em checkout descartável; não sobrescreve recibo.
+
