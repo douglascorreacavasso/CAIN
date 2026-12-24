@@ -1,0 +1,707 @@
+{
+  "schema": "cain-r11-causal-repair-report/1",
+  "pin": {
+    "schema": "cain-r11-repair/1",
+    "source": "71481b4642490fe92d26903f044d4ba4ee6101ee7013b6dc9e33d4d4b9a01999",
+    "prereg": "a08c795b3b242ea5c7312b7db24c53ba781dd93eb5272d906b2598463c23e66b",
+    "mechanics": "88dde687363ad7fed7cb792ff4cad16801895681f327ef54d7dbcfe949b70ebd",
+    "core": "61fe781cb85de887d1e4b7871e3121a4a9b0ed38976b2dc80e619e20fbd08c9e",
+    "parts": {
+      "train": [
+        {
+          "seed": 8100001,
+          "family": "wide",
+          "target": 18
+        },
+        {
+          "seed": 8100174,
+          "family": "striped",
+          "target": 21
+        },
+        {
+          "seed": 8100347,
+          "family": "wide",
+          "target": 24
+        },
+        {
+          "seed": 8100520,
+          "family": "striped",
+          "target": 27
+        },
+        {
+          "seed": 8100693,
+          "family": "wide",
+          "target": 30
+        },
+        {
+          "seed": 8100866,
+          "family": "striped",
+          "target": 18
+        },
+        {
+          "seed": 8101039,
+          "family": "wide",
+          "target": 21
+        },
+        {
+          "seed": 8101212,
+          "family": "striped",
+          "target": 24
+        },
+        {
+          "seed": 8101385,
+          "family": "wide",
+          "target": 27
+        },
+        {
+          "seed": 8101558,
+          "family": "striped",
+          "target": 30
+        },
+        {
+          "seed": 8101731,
+          "family": "wide",
+          "target": 18
+        },
+        {
+          "seed": 8101904,
+          "family": "striped",
+          "target": 21
+        },
+        {
+          "seed": 8102077,
+          "family": "wide",
+          "target": 24
+        },
+        {
+          "seed": 8102250,
+          "family": "striped",
+          "target": 27
+        },
+        {
+          "seed": 8102423,
+          "family": "wide",
+          "target": 30
+        },
+        {
+          "seed": 8102596,
+          "family": "striped",
+          "target": 18
+        },
+        {
+          "seed": 8102769,
+          "family": "wide",
+          "target": 21
+        },
+        {
+          "seed": 8102942,
+          "family": "striped",
+          "target": 24
+        },
+        {
+          "seed": 8103115,
+          "family": "wide",
+          "target": 27
+        },
+        {
+          "seed": 8103288,
+          "family": "striped",
+          "target": 30
+        },
+        {
+          "seed": 8103461,
+          "family": "wide",
+          "target": 18
+        },
+        {
+          "seed": 8103634,
+          "family": "striped",
+          "target": 21
+        },
+        {
+          "seed": 8103807,
+          "family": "wide",
+          "target": 24
+        },
+        {
+          "seed": 8103980,
+          "family": "striped",
+          "target": 27
+        },
+        {
+          "seed": 8104153,
+          "family": "wide",
+          "target": 30
+        },
+        {
+          "seed": 8104326,
+          "family": "striped",
+          "target": 18
+        },
+        {
+          "seed": 8104499,
+          "family": "wide",
+          "target": 21
+        },
+        {
+          "seed": 8104672,
+          "family": "striped",
+          "target": 24
+        },
+        {
+          "seed": 8104845,
+          "family": "wide",
+          "target": 27
+        },
+        {
+          "seed": 8105018,
+          "family": "striped",
+          "target": 30
+        },
+        {
+          "seed": 8105191,
+          "family": "wide",
+          "target": 18
+        },
+        {
+          "seed": 8105364,
+          "family": "striped",
+          "target": 21
+        },
+        {
+          "seed": 8105537,
+          "family": "wide",
+          "target": 24
+        },
+        {
+          "seed": 8105710,
+          "family": "striped",
+          "target": 27
+        },
+        {
+          "seed": 8105883,
+          "family": "wide",
+          "target": 30
+        },
+        {
+          "seed": 8106056,
+          "family": "striped",
+          "target": 18
+        },
+        {
+          "seed": 8106229,
+          "family": "wide",
+          "target": 21
+        },
+        {
+          "seed": 8106402,
+          "family": "striped",
+          "target": 24
+        },
+        {
+          "seed": 8106575,
+          "family": "wide",
+          "target": 27
+        },
+        {
+          "seed": 8106748,
+          "family": "striped",
+          "target": 30
+        },
+        {
+          "seed": 8106921,
+          "family": "wide",
+          "target": 18
+        },
+        {
+          "seed": 8107094,
+          "family": "striped",
+          "target": 21
+        },
+        {
+          "seed": 8107267,
+          "family": "wide",
+          "target": 24
+        },
+        {
+          "seed": 8107440,
+          "family": "striped",
+          "target": 27
+        },
+        {
+          "seed": 8107613,
+          "family": "wide",
+          "target": 30
+        },
+        {
+          "seed": 8107786,
+          "family": "striped",
+          "target": 18
+        },
+        {
+          "seed": 8107959,
+          "family": "wide",
+          "target": 21
+        },
+        {
+          "seed": 8108132,
+          "family": "striped",
+          "target": 24
+        }
+      ],
+      "dev": [
+        {
+          "seed": 8200001,
+          "family": "wide",
+          "target": 18
+        },
+        {
+          "seed": 8200180,
+          "family": "striped",
+          "target": 21
+        },
+        {
+          "seed": 8200359,
+          "family": "wide",
+          "target": 24
+        },
+        {
+          "seed": 8200538,
+          "family": "striped",
+          "target": 27
+        },
+        {
+          "seed": 8200717,
+          "family": "wide",
+          "target": 30
+        },
+        {
+          "seed": 8200896,
+          "family": "striped",
+          "target": 18
+        },
+        {
+          "seed": 8201075,
+          "family": "wide",
+          "target": 21
+        },
+        {
+          "seed": 8201254,
+          "family": "striped",
+          "target": 24
+        },
+        {
+          "seed": 8201433,
+          "family": "wide",
+          "target": 27
+        },
+        {
+          "seed": 8201612,
+          "family": "striped",
+          "target": 30
+        },
+        {
+          "seed": 8201791,
+          "family": "wide",
+          "target": 18
+        },
+        {
+          "seed": 8201970,
+          "family": "striped",
+          "target": 21
+        },
+        {
+          "seed": 8202149,
+          "family": "wide",
+          "target": 24
+        },
+        {
+          "seed": 8202328,
+          "family": "striped",
+          "target": 27
+        },
+        {
+          "seed": 8202507,
+          "family": "wide",
+          "target": 30
+        },
+        {
+          "seed": 8202686,
+          "family": "striped",
+          "target": 18
+        },
+        {
+          "seed": 8202865,
+          "family": "wide",
+          "target": 21
+        },
+        {
+          "seed": 8203044,
+          "family": "striped",
+          "target": 24
+        },
+        {
+          "seed": 8203223,
+          "family": "wide",
+          "target": 27
+        },
+        {
+          "seed": 8203402,
+          "family": "striped",
+          "target": 30
+        },
+        {
+          "seed": 8203581,
+          "family": "wide",
+          "target": 18
+        },
+        {
+          "seed": 8203760,
+          "family": "striped",
+          "target": 21
+        },
+        {
+          "seed": 8203939,
+          "family": "wide",
+          "target": 24
+        },
+        {
+          "seed": 8204118,
+          "family": "striped",
+          "target": 27
+        }
+      ],
+      "hold": [
+        {
+          "seed": 8300001,
+          "family": "comb",
+          "target": 18
+        },
+        {
+          "seed": 8300182,
+          "family": "pockets",
+          "target": 21
+        },
+        {
+          "seed": 8300363,
+          "family": "comb",
+          "target": 24
+        },
+        {
+          "seed": 8300544,
+          "family": "pockets",
+          "target": 27
+        },
+        {
+          "seed": 8300725,
+          "family": "comb",
+          "target": 30
+        },
+        {
+          "seed": 8300906,
+          "family": "pockets",
+          "target": 18
+        },
+        {
+          "seed": 8301087,
+          "family": "comb",
+          "target": 21
+        },
+        {
+          "seed": 8301268,
+          "family": "pockets",
+          "target": 24
+        },
+        {
+          "seed": 8301449,
+          "family": "comb",
+          "target": 27
+        },
+        {
+          "seed": 8301630,
+          "family": "pockets",
+          "target": 30
+        },
+        {
+          "seed": 8301811,
+          "family": "comb",
+          "target": 18
+        },
+        {
+          "seed": 8301992,
+          "family": "pockets",
+          "target": 21
+        },
+        {
+          "seed": 8302173,
+          "family": "comb",
+          "target": 24
+        },
+        {
+          "seed": 8302354,
+          "family": "pockets",
+          "target": 27
+        },
+        {
+          "seed": 8302535,
+          "family": "comb",
+          "target": 30
+        },
+        {
+          "seed": 8302716,
+          "family": "pockets",
+          "target": 18
+        },
+        {
+          "seed": 8302897,
+          "family": "comb",
+          "target": 21
+        },
+        {
+          "seed": 8303078,
+          "family": "pockets",
+          "target": 24
+        },
+        {
+          "seed": 8303259,
+          "family": "comb",
+          "target": 27
+        },
+        {
+          "seed": 8303440,
+          "family": "pockets",
+          "target": 30
+        },
+        {
+          "seed": 8303621,
+          "family": "comb",
+          "target": 18
+        },
+        {
+          "seed": 8303802,
+          "family": "pockets",
+          "target": 21
+        },
+        {
+          "seed": 8303983,
+          "family": "comb",
+          "target": 24
+        },
+        {
+          "seed": 8304164,
+          "family": "pockets",
+          "target": 27
+        },
+        {
+          "seed": 8304345,
+          "family": "comb",
+          "target": 30
+        },
+        {
+          "seed": 8304526,
+          "family": "pockets",
+          "target": 18
+        },
+        {
+          "seed": 8304707,
+          "family": "comb",
+          "target": 21
+        },
+        {
+          "seed": 8304888,
+          "family": "pockets",
+          "target": 24
+        },
+        {
+          "seed": 8305069,
+          "family": "comb",
+          "target": 27
+        },
+        {
+          "seed": 8305250,
+          "family": "pockets",
+          "target": 30
+        },
+        {
+          "seed": 8305431,
+          "family": "comb",
+          "target": 18
+        },
+        {
+          "seed": 8305612,
+          "family": "pockets",
+          "target": 21
+        },
+        {
+          "seed": 8305793,
+          "family": "comb",
+          "target": 24
+        },
+        {
+          "seed": 8305974,
+          "family": "pockets",
+          "target": 27
+        },
+        {
+          "seed": 8306155,
+          "family": "comb",
+          "target": 30
+        },
+        {
+          "seed": 8306336,
+          "family": "pockets",
+          "target": 18
+        },
+        {
+          "seed": 8306517,
+          "family": "comb",
+          "target": 21
+        },
+        {
+          "seed": 8306698,
+          "family": "pockets",
+          "target": 24
+        },
+        {
+          "seed": 8306879,
+          "family": "comb",
+          "target": 27
+        },
+        {
+          "seed": 8307060,
+          "family": "pockets",
+          "target": 30
+        },
+        {
+          "seed": 8307241,
+          "family": "comb",
+          "target": 18
+        },
+        {
+          "seed": 8307422,
+          "family": "pockets",
+          "target": 21
+        },
+        {
+          "seed": 8307603,
+          "family": "comb",
+          "target": 24
+        },
+        {
+          "seed": 8307784,
+          "family": "pockets",
+          "target": 27
+        },
+        {
+          "seed": 8307965,
+          "family": "comb",
+          "target": 30
+        },
+        {
+          "seed": 8308146,
+          "family": "pockets",
+          "target": 18
+        },
+        {
+          "seed": 8308327,
+          "family": "comb",
+          "target": 21
+        },
+        {
+          "seed": 8308508,
+          "family": "pockets",
+          "target": 24
+        }
+      ]
+    }
+  },
+  "policy_hash": "c4fb49af68f0bc6153243dda06fa26edd06f73e58d3cf8c4dd1a737f3f1f0a57",
+  "counts": {
+    "train": 48,
+    "train_candidates": 288,
+    "dev": 24,
+    "hold": 48,
+    "hold_candidate_pool": 288
+  },
+  "metrics": {
+    "dev": {
+      "A": {
+        "n": 24,
+        "success": 8,
+        "necessity": 15,
+        "ordered": 8,
+        "feasible": 15,
+        "quality": 0.5669879850088183,
+        "changed_fields": 14
+      },
+      "C": {
+        "n": 24,
+        "success": 20,
+        "necessity": 21,
+        "ordered": 21,
+        "feasible": 20,
+        "quality": 0.7727309303350972,
+        "changed_fields": 23
+      },
+      "B": {
+        "n": 24,
+        "success": 20,
+        "necessity": 21,
+        "ordered": 21,
+        "feasible": 20,
+        "quality": 0.768009810405644,
+        "changed_fields": 28
+      }
+    },
+    "hold": {
+      "A": {
+        "n": 48,
+        "success": 9,
+        "necessity": 22,
+        "ordered": 10,
+        "feasible": 19,
+        "quality": 0.37857005070546745,
+        "changed_fields": 24
+      },
+      "C": {
+        "n": 48,
+        "success": 38,
+        "necessity": 42,
+        "ordered": 42,
+        "feasible": 38,
+        "quality": 0.7357889660493827,
+        "changed_fields": 51
+      },
+      "B": {
+        "n": 48,
+        "success": 37,
+        "necessity": 42,
+        "ordered": 42,
+        "feasible": 37,
+        "quality": 0.7256070877425045,
+        "changed_fields": 57
+      }
+    }
+  },
+  "wins": 0,
+  "losses": 1,
+  "changed": 10,
+  "gates": {
+    "success_gain": false,
+    "paired": false,
+    "changed": true,
+    "quality": false,
+    "feasibility": false,
+    "cost": false,
+    "aboveA": true,
+    "one_operation": true
+  },
+  "passed": false,
+  "checkpoints": {
+    "fresh": 120,
+    "reused": 0
+  },
+  "runtime_llm_calls": 0,
+  "elapsed_seconds": 1.421,
+  "limits": "fixture causal repair only; no human creativity or operational PLAYER integration"
+}

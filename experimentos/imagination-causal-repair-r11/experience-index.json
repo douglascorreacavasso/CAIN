@@ -1,0 +1,852 @@
+{
+  "schema": "cain.synthetic-experience-index/1",
+  "version": "R11",
+  "prior": "R10 rejected",
+  "prior_r10_report_sha256": "cc19b6e5b1e017513a69fb99f50ca10e4a083eb72b214d25086abd32ab836fb4",
+  "case_ledger_sha256": "06ac44c7688e1d73c0412431cae387a4e77c9a3593e64b91bfd04daec0e40d22",
+  "training_eligible": false,
+  "execution_required_for_import": false,
+  "gate": "rejected",
+  "cases": [
+    {
+      "case_id": "cain-r11-train-8100001",
+      "partition": "train",
+      "seed": 8100001,
+      "record_sha256": "cc859b2e6eeefb8def62e6fb16e6d2971ce5745697dd4a6e15bdd67f430bf36e",
+      "dedupe_sha256": "7e40b41355445dc91b22334639881f5e9aa1a83faf2086d7a5a6d7d806727922"
+    },
+    {
+      "case_id": "cain-r11-train-8100174",
+      "partition": "train",
+      "seed": 8100174,
+      "record_sha256": "eff41f8fba7190c977fbf2055dcca426002dfbad5ff66ea335da68407f9c8c0b",
+      "dedupe_sha256": "14af57d367175af5ee386ceee753a63a4774290bf15c2139b4155f1e614e20ae"
+    },
+    {
+      "case_id": "cain-r11-train-8100347",
+      "partition": "train",
+      "seed": 8100347,
+      "record_sha256": "59c033f24ef56b17baef2d074cb3756a81875a35fa36ec1054c3f28f4dc895de",
+      "dedupe_sha256": "1e37e591e14d1c51cdf6d95cae48f16904c03c956cdd905cd9c3e4f018efa9fd"
+    },
+    {
+      "case_id": "cain-r11-train-8100520",
+      "partition": "train",
+      "seed": 8100520,
+      "record_sha256": "eb439bab2b38202cbf02a1a8b0c9e476e120f5622b175b2e1dd4f1929d4a6c4f",
+      "dedupe_sha256": "cc114c7154585d867283599907e57537d41354fb5c3c769cf181fa3955b79009"
+    },
+    {
+      "case_id": "cain-r11-train-8100693",
+      "partition": "train",
+      "seed": 8100693,
+      "record_sha256": "3b878b9cef6bc6b60732adb2cc1b05e706e30bc8be79e708acc8b0032fa53d9b",
+      "dedupe_sha256": "91ff6b9bf636cdd9f16a70be34c0684169a86219f9d1aba63196c77163799c07"
+    },
+    {
+      "case_id": "cain-r11-train-8100866",
+      "partition": "train",
+      "seed": 8100866,
+      "record_sha256": "86b3fd1c32124225f3529e026fe1c456e5ef5c20ea3788da3f4129785b3cef24",
+      "dedupe_sha256": "84e0daf795a8b5fb24c99ef3cf60db81e86dbd105cb8511b8f2a1a950664cabe"
+    },
+    {
+      "case_id": "cain-r11-train-8101039",
+      "partition": "train",
+      "seed": 8101039,
+      "record_sha256": "6d9f8f25b99471a4002d356636a4c00f777bcee60a92a0e9bc8b16969cbd0971",
+      "dedupe_sha256": "69b0984581cdcfbe3094f8fef9de7a6d9b5dc47e50f48d3a309825b55b9bee5b"
+    },
+    {
+      "case_id": "cain-r11-train-8101212",
+      "partition": "train",
+      "seed": 8101212,
+      "record_sha256": "493f85568ff5de117ebe24eda81e310f8d2438969939a608054d17f48630858f",
+      "dedupe_sha256": "a47cd2388a96ec84bab4940ddb8958674b515694d917373050bf66cac2fdc8a3"
+    },
+    {
+      "case_id": "cain-r11-train-8101385",
+      "partition": "train",
+      "seed": 8101385,
+      "record_sha256": "2a91c1383a5c2c76eb288d5c801e8edb6d4ddabf3182bebe8fe035e00b94d1f1",
+      "dedupe_sha256": "9eb9dbf9bddf8f95286bdb353231f560f29b6e061f8d5bcc8a39b6383c52fd9f"
+    },
+    {
+      "case_id": "cain-r11-train-8101558",
+      "partition": "train",
+      "seed": 8101558,
+      "record_sha256": "22b3b53cf73d684a7d16a1cd18c14012640fa0aeb4b0fd3f60df24cd1cee1a7e",
+      "dedupe_sha256": "9d51d8cf69bf9a616a9f6713173b1a1574d4530b127719982a80db66c94f5661"
+    },
+    {
+      "case_id": "cain-r11-train-8101731",
+      "partition": "train",
+      "seed": 8101731,
+      "record_sha256": "7a0b1384fecb859911374cc6a4df079451e9b7b6b5871f696ef7e7d69c52e2f9",
+      "dedupe_sha256": "a5632804f687d4a2dc92a5a87c6ef0c8aea554b39690ad545f82f105fb3940da"
+    },
+    {
+      "case_id": "cain-r11-train-8101904",
+      "partition": "train",
+      "seed": 8101904,
+      "record_sha256": "722e3956e1cc209a974ac01bb723487902288392adb5573ce0b74ea447ce7eee",
+      "dedupe_sha256": "dd531f9b70c9573ac7e80b9dceb9f10703e1ae3b307effd2cea15f318c5b6455"
+    },
+    {
+      "case_id": "cain-r11-train-8102077",
+      "partition": "train",
+      "seed": 8102077,
+      "record_sha256": "58c948eb0e6702398783cef2f073eef29dc47f3a19531657661dfb58a5b53bdc",
+      "dedupe_sha256": "e04cf877dfefd74fbf14f26c9e5c1bbd69c4b260ef6ef27e404ce35266467a00"
+    },
+    {
+      "case_id": "cain-r11-train-8102250",
+      "partition": "train",
+      "seed": 8102250,
+      "record_sha256": "2eab9f3d2f172a1c22147690ee1ec6f53ba052d4c9a7fa7f29f334b45edcfd69",
+      "dedupe_sha256": "4a85c5c8f8aa5360941b1f8df4ff336e2501acb1d098f01389af2950da18b265"
+    },
+    {
+      "case_id": "cain-r11-train-8102423",
+      "partition": "train",
+      "seed": 8102423,
+      "record_sha256": "440ecace7c96975e5d7e7554380b79ffa764f5484134d05d5f3dcbad4361c055",
+      "dedupe_sha256": "777bf5cd9768189f335d1b2a2b4d1eb1cd525357f98b114b928999bd9b2ea198"
+    },
+    {
+      "case_id": "cain-r11-train-8102596",
+      "partition": "train",
+      "seed": 8102596,
+      "record_sha256": "806c7c4316bd10611800949d34b21d46d3603fbaacde7e28a08e156aa9d3a89d",
+      "dedupe_sha256": "ec6dc3ac144a867ecaedc97eedf0a2cc8dccf4f8e7d75e86d904463b186b9ea6"
+    },
+    {
+      "case_id": "cain-r11-train-8102769",
+      "partition": "train",
+      "seed": 8102769,
+      "record_sha256": "43c2bc5fe5dee25bddec9fc69d361175abfdf68fa0ab436189ba5c1bba335234",
+      "dedupe_sha256": "bdf6a7837f49cc73c6496f12ae97e3c41510978fde0eabcb3a85ad1b49fa59f2"
+    },
+    {
+      "case_id": "cain-r11-train-8102942",
+      "partition": "train",
+      "seed": 8102942,
+      "record_sha256": "53e471fe901e1cd2ea85214bce0c80106001dbe475b89c785b14568f08df4ddf",
+      "dedupe_sha256": "1b81494447e9712f1e2efc7334c53fc3c768c1817fec983040193969d2ad062f"
+    },
+    {
+      "case_id": "cain-r11-train-8103115",
+      "partition": "train",
+      "seed": 8103115,
+      "record_sha256": "4c381aa500ca56a23683006529bece14ec5f68b08d4ea052937f603038c8ec58",
+      "dedupe_sha256": "e4541596b5b3999c06f843fb838024520f34fd13998ec7ac7c4fe31e5a0331f8"
+    },
+    {
+      "case_id": "cain-r11-train-8103288",
+      "partition": "train",
+      "seed": 8103288,
+      "record_sha256": "9bdf903fe568413b04b5175d5be59b623fc4a4398009a4f3cede4ab4923e36b7",
+      "dedupe_sha256": "fb6fd001b49f88dd1d0bb07c334bc3c2403dea55dcbbbe546a8ff4730a838ee1"
+    },
+    {
+      "case_id": "cain-r11-train-8103461",
+      "partition": "train",
+      "seed": 8103461,
+      "record_sha256": "c18f6495b60f55270113d1a773773dde6275fb7f3c3985153851c95faac6ffe9",
+      "dedupe_sha256": "41717fcb6426cb8b965d1b09bf99c570b75023a4af34208f7536dab80e82d69f"
+    },
+    {
+      "case_id": "cain-r11-train-8103634",
+      "partition": "train",
+      "seed": 8103634,
+      "record_sha256": "6c435341d83f7881e52d9171b52b2c47fadf4c52a80aedb79c6632b834ab5b8e",
+      "dedupe_sha256": "02c6f4e35b0f3e950eae19672fd8e0529b62e249f173d5dfbccae6a3313dc677"
+    },
+    {
+      "case_id": "cain-r11-train-8103807",
+      "partition": "train",
+      "seed": 8103807,
+      "record_sha256": "1f0e2f43827ab8b88a26a058401aedcfe1b0c35e5cdfe64cbd52a5fac6d061f5",
+      "dedupe_sha256": "5def693fa2040041913b0eca325ef2e808b97aded39fd5fadfcbff5008845270"
+    },
+    {
+      "case_id": "cain-r11-train-8103980",
+      "partition": "train",
+      "seed": 8103980,
+      "record_sha256": "ab3877d9fdc121e74bb878033f35b593e673501c73a113b13e40301ce0a07b8f",
+      "dedupe_sha256": "84f5af618fa87b8d734ad69050e47401a6f9cddabe8e3f15220faf96fa741d9d"
+    },
+    {
+      "case_id": "cain-r11-train-8104153",
+      "partition": "train",
+      "seed": 8104153,
+      "record_sha256": "bec3bd09bd0e6a001140d9916e76166c6062537036c15228f4f0f8f3227e766b",
+      "dedupe_sha256": "f8b2fb30532dce963f088dd3c64dca8b6da255f11427fb61d519ba162d31240e"
+    },
+    {
+      "case_id": "cain-r11-train-8104326",
+      "partition": "train",
+      "seed": 8104326,
+      "record_sha256": "7f9e9fde5593df441197fccced13d179dcc2bf6867ce40d12402f4fcc658a0d0",
+      "dedupe_sha256": "d8402d51d35f2eacfb20b4b82f4e6860c878f48a4ebffd9117f8dc477b873338"
+    },
+    {
+      "case_id": "cain-r11-train-8104499",
+      "partition": "train",
+      "seed": 8104499,
+      "record_sha256": "cc423faa99b95717b26d1bcf71c8209068154df08ca1d814381e2c37d0307cf3",
+      "dedupe_sha256": "1b6a3f10a18862510dbaee8163ca7e171cfade550d1506057e77557101e0c4d0"
+    },
+    {
+      "case_id": "cain-r11-train-8104672",
+      "partition": "train",
+      "seed": 8104672,
+      "record_sha256": "33bc6318ec641e3f0f7e48f7152d1532ada490e85e21a2255b2cc3b2c43f8999",
+      "dedupe_sha256": "f2096a1427f3c333060efb7ceee6227521a88417e7b8015f5d821ff36c51e652"
+    },
+    {
+      "case_id": "cain-r11-train-8104845",
+      "partition": "train",
+      "seed": 8104845,
+      "record_sha256": "97cf6f92fefe933c444b49155e022e0c744a17a6eae93894abe7a9cd399dbd5d",
+      "dedupe_sha256": "d283fec98aabd9f4ff1531ac2084cf4df3120e43b803a648031e3dc3e8854da0"
+    },
+    {
+      "case_id": "cain-r11-train-8105018",
+      "partition": "train",
+      "seed": 8105018,
+      "record_sha256": "83a888439aacc9dba3ada20a880ef4c81fb2d6fa3c0118c8e19f53af9188c19e",
+      "dedupe_sha256": "d64829ab6bcc0100cfa35ab88baef34c9d0d52fcdf8a89dca2a667d5e619258b"
+    },
+    {
+      "case_id": "cain-r11-train-8105191",
+      "partition": "train",
+      "seed": 8105191,
+      "record_sha256": "4f8e9bc36af39a5aebe4b74fa64975c800ea4122310cbe8c7505aebbf1b0205f",
+      "dedupe_sha256": "a36e6627afa992ebdaac30e7a5b6ae6a07380354c3adc267aececc60895ae8c7"
+    },
+    {
+      "case_id": "cain-r11-train-8105364",
+      "partition": "train",
+      "seed": 8105364,
+      "record_sha256": "d4ef6b91c96f7aa8ba7276aec5bfbfc43c13794cd1d55d49e2441178de0b5205",
+      "dedupe_sha256": "2baf1344ed3bab30ec6d19fb05659dbd0fa30ff6dcd5da70accd59ae528fc2a9"
+    },
+    {
+      "case_id": "cain-r11-train-8105537",
+      "partition": "train",
+      "seed": 8105537,
+      "record_sha256": "6cc5b8aeb2a8a10d11988d25e9f256db5331206b863f40e32f2a1e3c65965cb6",
+      "dedupe_sha256": "f071e521f069d3e969e6db3d7442688884eaee9888b09bbbc50b54b1aabb8a7a"
+    },
+    {
+      "case_id": "cain-r11-train-8105710",
+      "partition": "train",
+      "seed": 8105710,
+      "record_sha256": "41936b26355c3567a8c21408e3c925c7e16de064b99ec9bd6eca643900b55f2c",
+      "dedupe_sha256": "f489adb981f878a2d453704b9e8a390553c2f25068379e7b93331272e14edd27"
+    },
+    {
+      "case_id": "cain-r11-train-8105883",
+      "partition": "train",
+      "seed": 8105883,
+      "record_sha256": "5860e262d3cdfe0765d584e3500ee909b4a1350a8ab19033ed79bcb5a903574a",
+      "dedupe_sha256": "cde035650c42811dc8410fe98476e3306db3d3edb2b0ad30cc6ac30cd92ce513"
+    },
+    {
+      "case_id": "cain-r11-train-8106056",
+      "partition": "train",
+      "seed": 8106056,
+      "record_sha256": "d6c864a0560c1b39f7ad7fc8d37ccb8a9d78e80f1b8720b44856fe3f2281fac0",
+      "dedupe_sha256": "7efa68a0cddc6265ea6871fde46f77952df220af8627cae5ad9be2965631cda0"
+    },
+    {
+      "case_id": "cain-r11-train-8106229",
+      "partition": "train",
+      "seed": 8106229,
+      "record_sha256": "d8643966130c11db801d9c0b79943b74a6237c03855489efe93df250cd1ee0a7",
+      "dedupe_sha256": "c4cce8d142dead413f6b4af125b58cb96e409bc87fc1027127a6308f3b869406"
+    },
+    {
+      "case_id": "cain-r11-train-8106402",
+      "partition": "train",
+      "seed": 8106402,
+      "record_sha256": "7063accb26ece02cc4844da042b959090740d110199b7310c8d541a39e9b24a5",
+      "dedupe_sha256": "f6247205df835f28097572c1214392eb647be8a4bda6c07b0eb8707859535ef6"
+    },
+    {
+      "case_id": "cain-r11-train-8106575",
+      "partition": "train",
+      "seed": 8106575,
+      "record_sha256": "f9cbbc5395fa66c670b2b9a635a9afcc500a309b5734df00df6b3cfca2128b16",
+      "dedupe_sha256": "21c5dab3d13a16a78666424d68cca257924a844f4f7bf23738034154585d21dd"
+    },
+    {
+      "case_id": "cain-r11-train-8106748",
+      "partition": "train",
+      "seed": 8106748,
+      "record_sha256": "1cae3367641fb433e4d7aa017eac00cebbf7408b6b25c543adb50839ee52740e",
+      "dedupe_sha256": "1782c65eaef7504db4b381d0b627a3e52e6bce5c84dcca9e18f110610f9972e6"
+    },
+    {
+      "case_id": "cain-r11-train-8106921",
+      "partition": "train",
+      "seed": 8106921,
+      "record_sha256": "7fc199cb04f012e3621ba2fd6f5b84cacdad143fa0641571de3b2f47dccc965d",
+      "dedupe_sha256": "39623a958b8d638351bab9e616bee28a14deb4126e2b9f8e5abd0f3e40c3a176"
+    },
+    {
+      "case_id": "cain-r11-train-8107094",
+      "partition": "train",
+      "seed": 8107094,
+      "record_sha256": "8047e8713832751b0fcea8a766b860aacb215a01bfad0e8a25cc54ad69a1104c",
+      "dedupe_sha256": "6b1682d57c779ba295cb0f22c3bd2714cc27314210602026602c6af2abef46b0"
+    },
+    {
+      "case_id": "cain-r11-train-8107267",
+      "partition": "train",
+      "seed": 8107267,
+      "record_sha256": "441d1f85afa8d0e8f0ba7df1b533a4dbfe30135c55d3435cfc24e0ff7fe0049d",
+      "dedupe_sha256": "01f56bbcedede8ddb4824a4b970c29ae91e1de0ffdf97b3ef65efef4ef7397ec"
+    },
+    {
+      "case_id": "cain-r11-train-8107440",
+      "partition": "train",
+      "seed": 8107440,
+      "record_sha256": "b26ec654b99c3de7c7de48adef196a8eef0e7cc32934d3745881c2319d689185",
+      "dedupe_sha256": "817f8ef616d11d0d0b3980e24b7047048f679d5569d8f2ef228cd5aadad1db44"
+    },
+    {
+      "case_id": "cain-r11-train-8107613",
+      "partition": "train",
+      "seed": 8107613,
+      "record_sha256": "c7e8860ba7b05926bd043cbcb78730356c5a7ed06faabfe4b8397563eb9eda87",
+      "dedupe_sha256": "313d6b0b86b7564dbfd54e760189882aff50a2a207dc67b3eae813824cdf38c4"
+    },
+    {
+      "case_id": "cain-r11-train-8107786",
+      "partition": "train",
+      "seed": 8107786,
+      "record_sha256": "e036a7b90e98405a59e039ed86148fc1fb92dbdd0d44c55cd2e575e0f1831c56",
+      "dedupe_sha256": "5a353a1bc3017f325caf8fff36e912d74b2624ea271780249661d9d89f332af9"
+    },
+    {
+      "case_id": "cain-r11-train-8107959",
+      "partition": "train",
+      "seed": 8107959,
+      "record_sha256": "31285d34c7db477e180020c3c049c8b7dd05d408b9c466f111dd4c47ba7f736f",
+      "dedupe_sha256": "30b0ccfd3c6b3ab22ff547ac83d998d57c8fafaf21f0b1063f8b02e5a2296746"
+    },
+    {
+      "case_id": "cain-r11-train-8108132",
+      "partition": "train",
+      "seed": 8108132,
+      "record_sha256": "b2b84fb9d024746bf4412ec297546cd00498bcb6fe65bf230bb00bd4e17581de",
+      "dedupe_sha256": "ed37edb146f024f4955f20028790f5e59545fbe0ebda2e7f4e1b01a36876f485"
+    },
+    {
+      "case_id": "cain-r11-dev-8200001",
+      "partition": "dev",
+      "seed": 8200001,
+      "record_sha256": "803e40e26f1a872122e497f4085f0edd78584a40f82cf21f4d6678bcba8c0301",
+      "dedupe_sha256": "78d4cb5cab7b7f0734290f1bd897c5db233188709d899d5aad1b84400b8a43f0"
+    },
+    {
+      "case_id": "cain-r11-dev-8200180",
+      "partition": "dev",
+      "seed": 8200180,
+      "record_sha256": "5308f67f2e53c9fe2dff901cd7ed6f7862772bb79d86b4161487b727f4e0bdcb",
+      "dedupe_sha256": "06970574943287a41ba317efc756fcff4edc24465ea8a5a4be1a8efc44633a63"
+    },
+    {
+      "case_id": "cain-r11-dev-8200359",
+      "partition": "dev",
+      "seed": 8200359,
+      "record_sha256": "f61f863ec02657bdd7ac5f7d9b6bb7a332412cac41053e5ba92df2e64376d1a8",
+      "dedupe_sha256": "08693849f269a2c4d4cca320264d3e4f91697f917cacf838134921335bde5a90"
+    },
+    {
+      "case_id": "cain-r11-dev-8200538",
+      "partition": "dev",
+      "seed": 8200538,
+      "record_sha256": "dc5e668d9241e093a63f6845bf7a20dc349dde53e6655b7425106d27371bc9f7",
+      "dedupe_sha256": "c95ae3eeb48555ebf6aaf17e19bb68ca7c335423108091314421940e84af75dd"
+    },
+    {
+      "case_id": "cain-r11-dev-8200717",
+      "partition": "dev",
+      "seed": 8200717,
+      "record_sha256": "a6d78416760707e05e9eccec6e728a2517a628bf381cb61b365731eb4cef69fc",
+      "dedupe_sha256": "a2a5335f3168a7d926a2a757044f0061a62a4ae85c1377bc01c4a783ba14397e"
+    },
+    {
+      "case_id": "cain-r11-dev-8200896",
+      "partition": "dev",
+      "seed": 8200896,
+      "record_sha256": "b3ef2a440a05ab8e5417f1e6870aa7cf594fbaa115a87262c9639e2074695cb8",
+      "dedupe_sha256": "fd889ebac4ac329dd87f3454869fecf13263b35374594c91312a4af6e5f3eb24"
+    },
+    {
+      "case_id": "cain-r11-dev-8201075",
+      "partition": "dev",
+      "seed": 8201075,
+      "record_sha256": "af1f34d415b47f5748a187f96d1c8dc069dd518cf45096218a181aa58d67b813",
+      "dedupe_sha256": "50cb1558b6ddbfc4c6675453fc8d641b01ed64af635572c49f14095caa5008ae"
+    },
+    {
+      "case_id": "cain-r11-dev-8201254",
+      "partition": "dev",
+      "seed": 8201254,
+      "record_sha256": "c4a387ad9e55202b4bf23800804f57f745d936a1f4c0e5e43a6c781aabe48876",
+      "dedupe_sha256": "ed75f0c1c34947e066fa0f43fb86252d75a9fad6698e43b293f10e942ac82c4c"
+    },
+    {
+      "case_id": "cain-r11-dev-8201433",
+      "partition": "dev",
+      "seed": 8201433,
+      "record_sha256": "9255eefd3d390267d4a8fc9c5ce0026100ae7a3e9317e90c04e0fb45ee53d4eb",
+      "dedupe_sha256": "f844a7b8abe34dd99f5b78b58d3e32e11027fb4fa5c65dc45d66bdd7cb56c7d3"
+    },
+    {
+      "case_id": "cain-r11-dev-8201612",
+      "partition": "dev",
+      "seed": 8201612,
+      "record_sha256": "7b842e285eec6600f0edb90711c3920f260fdde06b5cb9f555f8c7c117f4f376",
+      "dedupe_sha256": "39bff38915412fd7901b274f6806517226c041f2b05b46bd0976becc4d4fe10a"
+    },
+    {
+      "case_id": "cain-r11-dev-8201791",
+      "partition": "dev",
+      "seed": 8201791,
+      "record_sha256": "45c974731e4756e7d8d25ad810330d5071155aa4f8245d3b435e9c7a2280f85d",
+      "dedupe_sha256": "bcfc49a6adc2f3e5cbc70398191b4c486642b3a8a42435df6d8aff1505065734"
+    },
+    {
+      "case_id": "cain-r11-dev-8201970",
+      "partition": "dev",
+      "seed": 8201970,
+      "record_sha256": "19d2e125ab5290a9f4bbebc61aa6b72e6150071df4057e97b8d0720669864192",
+      "dedupe_sha256": "3ae42fedfb2cf3f47d00e140475b483f2466f792ce0ff72d761af448aca22692"
+    },
+    {
+      "case_id": "cain-r11-dev-8202149",
+      "partition": "dev",
+      "seed": 8202149,
+      "record_sha256": "35a360d4b347e3c9dba6b1980d3b09d8f33ea20b0e97c203454750bc0a6c1028",
+      "dedupe_sha256": "2f5d651489c54a3dab6ddc99f64533f4da74968dff85e281aa3d3320df2bf0d9"
+    },
+    {
+      "case_id": "cain-r11-dev-8202328",
+      "partition": "dev",
+      "seed": 8202328,
+      "record_sha256": "6acdd77393b108233f0203de6dafdf94a8a8fa3aec813dcbf21351c78adca31c",
+      "dedupe_sha256": "5182bc819a2d8547e5b8124eb995937af2ced686f85bf7ff900002291ea4c49f"
+    },
+    {
+      "case_id": "cain-r11-dev-8202507",
+      "partition": "dev",
+      "seed": 8202507,
+      "record_sha256": "715e68aa680c7dd19a9f53558db9349b4ac218552687ea41c65db80b83199f71",
+      "dedupe_sha256": "5dddde9a3ea4cc2ab5f0084d822cb40306b6b4c1301bd1125de703c6d9edf16c"
+    },
+    {
+      "case_id": "cain-r11-dev-8202686",
+      "partition": "dev",
+      "seed": 8202686,
+      "record_sha256": "8ebe6f17174172ea15eaf140ee189dad78f932332167033f027ecf825206f567",
+      "dedupe_sha256": "636fabde793b9a8d1e4f07f19505c05f4f8e3ed5cef3d57f707962c1bc6775f6"
+    },
+    {
+      "case_id": "cain-r11-dev-8202865",
+      "partition": "dev",
+      "seed": 8202865,
+      "record_sha256": "d4ba1d6ecddddfa113f93b96a95693b6f887cab334fc756babcbf118a73253df",
+      "dedupe_sha256": "e0d40c6bc27774959fcdc11da6c19cfd9f3ac6e80c6d5eaa0c9a851f55beba55"
+    },
+    {
+      "case_id": "cain-r11-dev-8203044",
+      "partition": "dev",
+      "seed": 8203044,
+      "record_sha256": "171c6fd1c52083052c2bd4534731ff5a8e0aa7b1b2ac68f45d639245ac0ecb9e",
+      "dedupe_sha256": "4dfdad6bfd11210f8dd27088494f02d65899b7b2589c4583eeb3aec76e9cfad3"
+    },
+    {
+      "case_id": "cain-r11-dev-8203223",
+      "partition": "dev",
+      "seed": 8203223,
+      "record_sha256": "cad6e2f35e61bd21dab74d708a47854d931c304b84ef69b6fe31d6f000ffb094",
+      "dedupe_sha256": "be84211bba8cb9e89c1bed1e8f843d9f918c5a4c46a6cc7aee1c34182ecba702"
+    },
+    {
+      "case_id": "cain-r11-dev-8203402",
+      "partition": "dev",
+      "seed": 8203402,
+      "record_sha256": "f4d417fe99d6083aaeebf6699555f29cd378ad1ce744eba3e28aed222144780a",
+      "dedupe_sha256": "edd3893a538ff4131719588c5c1ebcd765572586a8cb526d80a6ce7abf2d16ee"
+    },
+    {
+      "case_id": "cain-r11-dev-8203581",
+      "partition": "dev",
+      "seed": 8203581,
+      "record_sha256": "0075e835de9b41b3ec4b2fed5cf75fadd6896b964bdbd16c69d43111db43c320",
+      "dedupe_sha256": "503f58ba2fb13901e50a36db5399aab6ed1ee62fb99748516b3288161e503a92"
+    },
+    {
+      "case_id": "cain-r11-dev-8203760",
+      "partition": "dev",
+      "seed": 8203760,
+      "record_sha256": "88d50617a1cded189a97d6f1348ada967bd781438bd052090a9556f002e0f6da",
+      "dedupe_sha256": "f1661b994d0f261524bdf328ef0a5aadf58cd9eecac38fcd512802aab94ea6bf"
+    },
+    {
+      "case_id": "cain-r11-dev-8203939",
+      "partition": "dev",
+      "seed": 8203939,
+      "record_sha256": "2d0da1b987a15f12fd72748b89f2c6f0c6f91df274bfb274d0b002e61cc13e0b",
+      "dedupe_sha256": "c55c42adf41b6f77137a34be395d7f83196aee6ff91722793c956405f64a689d"
+    },
+    {
+      "case_id": "cain-r11-dev-8204118",
+      "partition": "dev",
+      "seed": 8204118,
+      "record_sha256": "3ee829f804fb0a8444576b78739397acedc34728daea7da380177afb819b5e72",
+      "dedupe_sha256": "bb22eaf0f5a40c21d0bd87f87b972aada4e805d8ad9881b432a4d78015b937d7"
+    },
+    {
+      "case_id": "cain-r11-hold-8300001",
+      "partition": "hold",
+      "seed": 8300001,
+      "record_sha256": "d9b80051d3ee8ea6ebcf508ace38adc87fcef88abd823e52f962d6abfbaa748c",
+      "dedupe_sha256": "5766dab68ba024bff6a07a427a20bfc41aeb6d1f0875cab0dedbbc8379a79d49"
+    },
+    {
+      "case_id": "cain-r11-hold-8300182",
+      "partition": "hold",
+      "seed": 8300182,
+      "record_sha256": "60773bf7408637969a00485f5707384cd19234f6f63cec2067b0df4556b297f6",
+      "dedupe_sha256": "f950fc05d6b1ae097a1e6c13dfadc1ae8dc9bf803c6b81fd2e4d5b22703c0c91"
+    },
+    {
+      "case_id": "cain-r11-hold-8300363",
+      "partition": "hold",
+      "seed": 8300363,
+      "record_sha256": "672b9f1cc8ce93e6c1b579bfb083a4e72268c42c0f877e472fe984c7a864a072",
+      "dedupe_sha256": "f46ec839aded5f3972976ccda198d5f355deed6c81fee844f2a236e72b3358d7"
+    },
+    {
+      "case_id": "cain-r11-hold-8300544",
+      "partition": "hold",
+      "seed": 8300544,
+      "record_sha256": "41bc05888589dc1d36ae89e6cc42b08334f5734a62f6ccd32b795c57fde69c7d",
+      "dedupe_sha256": "076aa32046770a4f71681ac004b6392138255a6fe0003f89953f3a82d3a045d2"
+    },
+    {
+      "case_id": "cain-r11-hold-8300725",
+      "partition": "hold",
+      "seed": 8300725,
+      "record_sha256": "ecc4713d835542be9d1b22016a2d0d90f6911bed5733f7bc58e9893b95a6cb7f",
+      "dedupe_sha256": "fdb6a8c90747d55acecaee6300796cb8490b87a47d8798faa6d7b10cdacb3eee"
+    },
+    {
+      "case_id": "cain-r11-hold-8300906",
+      "partition": "hold",
+      "seed": 8300906,
+      "record_sha256": "92a489bb5564184f1285c8f8f4aaf54d92dba2c55a3261bb9bbb7164968258e4",
+      "dedupe_sha256": "216f528f39da5040288373e583de50325e261f965ae807f8a1e21caf2b740b61"
+    },
+    {
+      "case_id": "cain-r11-hold-8301087",
+      "partition": "hold",
+      "seed": 8301087,
+      "record_sha256": "b2df6a4b3d178ccb1cc03f4b8056baaceb7bd6d3789a9903603cf44511f2428f",
+      "dedupe_sha256": "e06f5fe8fae034a03d411455e6138aa04d40895e325266ce8dc09a11f1f40c21"
+    },
+    {
+      "case_id": "cain-r11-hold-8301268",
+      "partition": "hold",
+      "seed": 8301268,
+      "record_sha256": "41b7027039c86bbf7a6470210c5b805521fa0cd918bfa4d36e415f4dc799190a",
+      "dedupe_sha256": "735fdcdcc6539598ab039bb9188251cc337cd8fa00f20158100b91cbaf648a80"
+    },
+    {
+      "case_id": "cain-r11-hold-8301449",
+      "partition": "hold",
+      "seed": 8301449,
+      "record_sha256": "73eb6576b9919fd5632fb6e54d0b76274c62813d9300a1c3a252b356b3dc1f78",
+      "dedupe_sha256": "9ed3b59c3afa151a20d7f09b9e2adc327f83dcd08b43ffef86fae225fc597043"
+    },
+    {
+      "case_id": "cain-r11-hold-8301630",
+      "partition": "hold",
+      "seed": 8301630,
+      "record_sha256": "69bfb32e9c8d624fad145d5e3c31a373cb97b9bc8f48192a5434651056d51b77",
+      "dedupe_sha256": "263e3d080b5eb2f26988405c5533b2034d88a0ea8b43c336edaac17d95d011e5"
+    },
+    {
+      "case_id": "cain-r11-hold-8301811",
+      "partition": "hold",
+      "seed": 8301811,
+      "record_sha256": "9db8ca179716e4ff1da5311730fe186e0daa0e3f8c3c59e4bbcee59307b8c79e",
+      "dedupe_sha256": "fa001978ed2ab7992ca59e42054b69f2ec8a4a3954a93c2174f9746e30888e71"
+    },
+    {
+      "case_id": "cain-r11-hold-8301992",
+      "partition": "hold",
+      "seed": 8301992,
+      "record_sha256": "5387f48cc0caa9cc4f755948c2cc51fe155cfa877db1c79a4befea0f3e5aabd0",
+      "dedupe_sha256": "2ff7487f47fdaf275a488cf07b9acff84583da73517b367a8115a500f1fadbc5"
+    },
+    {
+      "case_id": "cain-r11-hold-8302173",
+      "partition": "hold",
+      "seed": 8302173,
+      "record_sha256": "6ab38604328b01c25f09894ea2b33676872a48678b454204d26bfad6f1423a7f",
+      "dedupe_sha256": "08dddf72221855eed95ce4bc49f9718aff948af53aa0f9ea1f307207d76f7fd5"
+    },
+    {
+      "case_id": "cain-r11-hold-8302354",
+      "partition": "hold",
+      "seed": 8302354,
+      "record_sha256": "9903d426714cfc60f704e2b57e978e41f25dc7d15605ea098214e471ca1608e8",
+      "dedupe_sha256": "6be7a62a57c04013fab4d80259dbb19e1df1d9fef2614991efaae7d1f8d3ba8d"
+    },
+    {
+      "case_id": "cain-r11-hold-8302535",
+      "partition": "hold",
+      "seed": 8302535,
+      "record_sha256": "c8552ea0249d6719d9ea3e7541e67d22480843edd096ec5d484ca5ce6570e008",
+      "dedupe_sha256": "6331d97273aaf35a912f1bb7b8aad53d29b39ba1c4b0a8899e1b7b07eb9def89"
+    },
+    {
+      "case_id": "cain-r11-hold-8302716",
+      "partition": "hold",
+      "seed": 8302716,
+      "record_sha256": "176890f67b0c0a91f8a38f0428222a8dddf8e13026e5ae12f8913b542580aa21",
+      "dedupe_sha256": "28aa4539d7a9385191faa34b7344a7e899348c3113fc89c9e83e1abcf64f5631"
+    },
+    {
+      "case_id": "cain-r11-hold-8302897",
+      "partition": "hold",
+      "seed": 8302897,
+      "record_sha256": "f736d2714ac6e002098235040f8c79a2b4e03ea338d7aab1b714a7f2e9766b82",
+      "dedupe_sha256": "2b5873b502acff214a4210f8bc3870c0d854acb051615255960c17461cb621d5"
+    },
+    {
+      "case_id": "cain-r11-hold-8303078",
+      "partition": "hold",
+      "seed": 8303078,
+      "record_sha256": "95421fd703fbca2b236126ddc6653a9c93fe4d41ea391551776341a10c3d5b08",
+      "dedupe_sha256": "20a0699fda125b5e5680a8fd08daa6a4df8b178ded2548a6190e88ae5b335948"
+    },
+    {
+      "case_id": "cain-r11-hold-8303259",
+      "partition": "hold",
+      "seed": 8303259,
+      "record_sha256": "dd5ddfa99e50d20f435909d1e091485bb46a10b93389ffdc04bc707d3b137023",
+      "dedupe_sha256": "3e120ee4d6fff0ade6814a53b9ec0cd5cd86ac3a11c1ae7ee89ec455776c0d21"
+    },
+    {
+      "case_id": "cain-r11-hold-8303440",
+      "partition": "hold",
+      "seed": 8303440,
+      "record_sha256": "b454f78ef7b2b8bc79f17afa3ccccb58098aad48a73f0d29e63d020f6e12e214",
+      "dedupe_sha256": "7327f8c88973857d9576cf10c46ab1dbc59aa29f5931c174db638e4b365da8cc"
+    },
+    {
+      "case_id": "cain-r11-hold-8303621",
+      "partition": "hold",
+      "seed": 8303621,
+      "record_sha256": "afdb6669a172288fa38686abe5634cbbf0f866d4efdcd0e578f6b6abce65263b",
+      "dedupe_sha256": "455799470aae78ece93bda54c0acbb449ed254128e4331a1750368dda4a62ce3"
+    },
+    {
+      "case_id": "cain-r11-hold-8303802",
+      "partition": "hold",
+      "seed": 8303802,
+      "record_sha256": "517689a349ba0942545f310bcae50d3b7f689e0c46c3aad3f565e4ac6df84854",
+      "dedupe_sha256": "e0926f27eded55d2301469b33c62abf247acf6d1baea49c2798ecaa9c72771ed"
+    },
+    {
+      "case_id": "cain-r11-hold-8303983",
+      "partition": "hold",
+      "seed": 8303983,
+      "record_sha256": "80685d06acf8c7e391b0371e296bddb23b5f097990e316a096b6a93cc90d0bf3",
+      "dedupe_sha256": "f2e03d39975df033ffab51501d8f905f7febd002fcef639e2244ae51b2f98def"
+    },
+    {
+      "case_id": "cain-r11-hold-8304164",
+      "partition": "hold",
+      "seed": 8304164,
+      "record_sha256": "a0328048202329bdeb485edd2075e5755abdde3b48113b7766f898eb2a200a20",
+      "dedupe_sha256": "c66267decd16c3e52e982c1781612f9c644ed93b2a4c27d5aefd1d834a36fa67"
+    },
+    {
+      "case_id": "cain-r11-hold-8304345",
+      "partition": "hold",
+      "seed": 8304345,
+      "record_sha256": "82bdcc478256168d975fe79319ccfbb81956dc9679c3a63073c1521867ea9b3d",
+      "dedupe_sha256": "cacefd1616475ae6a43bb6ab77e44bce602508f22617d0c3a07e20d599bba6e8"
+    },
+    {
+      "case_id": "cain-r11-hold-8304526",
+      "partition": "hold",
+      "seed": 8304526,
+      "record_sha256": "ccfc5312f6a4d2319278426123a7dd1574357fd6ff3ce1b8e48d02e02c7acbc0",
+      "dedupe_sha256": "8644df3db4aef69021a9c25674a4af99505cb78058f8978133dd02f36c295873"
+    },
+    {
+      "case_id": "cain-r11-hold-8304707",
+      "partition": "hold",
+      "seed": 8304707,
+      "record_sha256": "0b91c2c1afc22f685bf88278027a15dd67e5315423564eebe3130f570a053d36",
+      "dedupe_sha256": "7f2238be2e088b01ced75ef01a164fd37cee5fcc34c8bcd5515597eef9bcaeb0"
+    },
+    {
+      "case_id": "cain-r11-hold-8304888",
+      "partition": "hold",
+      "seed": 8304888,
+      "record_sha256": "571495c48cc9530e447495233773bcd96a6f2edc84c646627cb377f234952e66",
+      "dedupe_sha256": "25fe6ae2e7157e494c9ee18226f8212660182c0e79949750cf93d74961a0e75c"
+    },
+    {
+      "case_id": "cain-r11-hold-8305069",
+      "partition": "hold",
+      "seed": 8305069,
+      "record_sha256": "12360a684393b4053da6baa4b164d1df2442108aadfc9f58c6ea5b0f6e1e0e78",
+      "dedupe_sha256": "f1faf8911e1453ad954ca8cf8347df351bd6a81f9bdd874ab36857beea0f05bb"
+    },
+    {
+      "case_id": "cain-r11-hold-8305250",
+      "partition": "hold",
+      "seed": 8305250,
+      "record_sha256": "afb8fbdb3c09cad613ea3e5bdd057a87f639658b0d2a8399119a18ba3fb0e137",
+      "dedupe_sha256": "ee2ff081d8338015216b170b1a70d58bce3ad345630753730a815d081cf14f08"
+    },
+    {
+      "case_id": "cain-r11-hold-8305431",
+      "partition": "hold",
+      "seed": 8305431,
+      "record_sha256": "6a1ce545b64d8ec6d1a3920352171216d94a2a4b4fb453c1a2bc65b13c846494",
+      "dedupe_sha256": "786554281d702f5c6144e76445ae498c8dce0efaddae773f7a75f4a536057eef"
+    },
+    {
+      "case_id": "cain-r11-hold-8305612",
+      "partition": "hold",
+      "seed": 8305612,
+      "record_sha256": "8cc177956cb96baad61c4847876d4f31c75c1e572efbd3f8f1c4812301fc93c3",
+      "dedupe_sha256": "e2273a2c88307f5057cde5ccd232523f2f6afc5c9c7f8b4d530933a54a1cf97d"
+    },
+    {
+      "case_id": "cain-r11-hold-8305793",
+      "partition": "hold",
+      "seed": 8305793,
+      "record_sha256": "544d5c3dc1487802ce6306433187fa3b84453f5c6404e8530a836661d9dad890",
+      "dedupe_sha256": "48eb2573256ea78fb35a0858e459658c8aa1da41ba06bfb441f5deebda636249"
+    },
+    {
+      "case_id": "cain-r11-hold-8305974",
+      "partition": "hold",
+      "seed": 8305974,
+      "record_sha256": "11a86d418b30c25a2f2f9cf3ac2eb3c1a1538e101b68c3c4323944922d1d3dc3",
+      "dedupe_sha256": "3b60d87c472f441b9d420f5fe8f6d64b0a9e4cf2202c8e754dc2e228f02f5f42"
+    },
+    {
+      "case_id": "cain-r11-hold-8306155",
+      "partition": "hold",
+      "seed": 8306155,
+      "record_sha256": "eb41259fdcd49aeca997d2cc7d4591c2aa9a41f1a53b5fe9bdffc68fd13e105b",
+      "dedupe_sha256": "8701338ee489a8c324a1589f7154919d5f55d3e29343778bb985fd7505f82aae"
+    },
+    {
+      "case_id": "cain-r11-hold-8306336",
+      "partition": "hold",
+      "seed": 8306336,
+      "record_sha256": "80f5d2b6d1251f22d01077444df394a4c7a77131404ce3fc8f8d90954fbd7ab5",
+      "dedupe_sha256": "7224ba025f6f529c294e5ce316a05965c168e59be3829321d78f19affcba1d5d"
+    },
+    {
+      "case_id": "cain-r11-hold-8306517",
+      "partition": "hold",
+      "seed": 8306517,
+      "record_sha256": "f608816e54ef51083f54da9867c9dbfe007d0919f709604dc159c1c111b544d9",
+      "dedupe_sha256": "4d760343677545254440a4ac8f5f656214072641af6e57d4ec7c240f96bcc7aa"
+    },
+    {
+      "case_id": "cain-r11-hold-8306698",
+      "partition": "hold",
+      "seed": 8306698,
+      "record_sha256": "de0389c9142d265f660661a7686793fc9a78db2bbb12ed2289e2ba94f74b6cb4",
+      "dedupe_sha256": "59567116b86ec1c89fd390515010b6200387969cf5b4ce5d337661c40a5ca1e7"
+    },
+    {
+      "case_id": "cain-r11-hold-8306879",
+      "partition": "hold",
+      "seed": 8306879,
+      "record_sha256": "522a4fa2580fb1feb0c89dce0b872cbcf40349e6b84ff4849f1d2be4adb6cf65",
+      "dedupe_sha256": "108a843373a9d09c48c5f8e398033ebd23562df7adde02d7256f4b7f2fe3533f"
+    },
+    {
+      "case_id": "cain-r11-hold-8307060",
+      "partition": "hold",
+      "seed": 8307060,
+      "record_sha256": "07ece3a36eebe69892bbcb8e13c7a33f93e11c5b4b0381908947b903b4ab763e",
+      "dedupe_sha256": "15a133b7c5b77ce6a0cbfab2303d954c4ba5f5bb0777ac7b616e7f95ca87b535"
+    },
+    {
+      "case_id": "cain-r11-hold-8307241",
+      "partition": "hold",
+      "seed": 8307241,
+      "record_sha256": "51be03146e1ca4ac0ceec0551746b50888f530b2e31e112d654a0d9f3724e7ac",
+      "dedupe_sha256": "90d3041b0a1fc24665cdcb55f84a26fa3b1bd17c08f2890dd8b72ceb6111c244"
+    },
+    {
+      "case_id": "cain-r11-hold-8307422",
+      "partition": "hold",
+      "seed": 8307422,
+      "record_sha256": "db3084372ef3b37803380cd22b909b1969448bda4e779f0cf34d597cfa75a323",
+      "dedupe_sha256": "30f5c81aca57174540ef5f4bdaa6d0461a0c863d4dd71115479317a597938653"
+    },
+    {
+      "case_id": "cain-r11-hold-8307603",
+      "partition": "hold",
+      "seed": 8307603,
+      "record_sha256": "674a1266dc3fc14cb0e0bd031900a5ddb6542092a0f46f44b1509f610285af97",
+      "dedupe_sha256": "08666b539891ff6e1968e6203121673915d9eb62f93f11e1ca49a76e71c4663d"
+    },
+    {
+      "case_id": "cain-r11-hold-8307784",
+      "partition": "hold",
+      "seed": 8307784,
+      "record_sha256": "e989828ef80ad3fa8bba75c7172ea85ed37a4d194ca04589e7ce41b16aafa181",
+      "dedupe_sha256": "583671bbca665538fb1fa29c9aa5446e280c2fdd73ca0a1b3c5138ae2b49a7d6"
+    },
+    {
+      "case_id": "cain-r11-hold-8307965",
+      "partition": "hold",
+      "seed": 8307965,
+      "record_sha256": "8dabdf01ab9d4603b95f0a2c8038def52f8fccaa444f3713bef97cf01de7a2db",
+      "dedupe_sha256": "74f960d062b7fc77eacb9a7236c223f96cd67d9121cdb35e80131e7d9b052e36"
+    },
+    {
+      "case_id": "cain-r11-hold-8308146",
+      "partition": "hold",
+      "seed": 8308146,
+      "record_sha256": "979bfcb1eadd175d1c7832074e088189117c6cfdb88266f25f5776772a79ba49",
+      "dedupe_sha256": "0031df5cb7954ee5d808844846481ec0f958d47083e0d344b7c3bf14bac3ccd5"
+    },
+    {
+      "case_id": "cain-r11-hold-8308327",
+      "partition": "hold",
+      "seed": 8308327,
+      "record_sha256": "f9cabcc4eee0efc7ab685efb33645e70b8eb30194783e6276dd847b632a6a61d",
+      "dedupe_sha256": "dd1e0d6fe7551a9df6ccf9333aada29f48f358ba292785f6092f26d48a384cd6"
+    },
+    {
+      "case_id": "cain-r11-hold-8308508",
+      "partition": "hold",
+      "seed": 8308508,
+      "record_sha256": "ef02c71d86787efb2bd4dc86f5ded0b293b182a7681628e123a3aa17a28bb2b7",
+      "dedupe_sha256": "40be5fd9eabab4b01fe9b1a66923bc95318e6818930db101612e9d23dbaf916d"
+    }
+  ]
+}

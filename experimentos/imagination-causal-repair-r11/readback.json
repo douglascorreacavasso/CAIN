@@ -1,0 +1,13 @@
+{
+  "schema": "cain-r11-readback/1",
+  "scope": "checkpoint readback only, no reevaluation",
+  "cases": 120,
+  "train_observations": 288,
+  "dev_selected_oracle_evaluations": 45,
+  "hold_selected_oracle_evaluations": 96,
+  "prior_r10_report_sha256": "cc19b6e5b1e017513a69fb99f50ca10e4a083eb72b214d25086abd32ab836fb4",
+  "report_sha256": "fd7d5a0c8929558cda79045595773c23a4290a0874c8808435fb4f4e638cf3f0",
+  "policy_sha256": "f0ba3b1bfb0d56aa82d877365e785a7cf1f0cb68772201559d38de777f97b892",
+  "case_ledger_sha256": "06ac44c7688e1d73c0412431cae387a4e77c9a3593e64b91bfd04daec0e40d22",
+  "replay": 0
+}
